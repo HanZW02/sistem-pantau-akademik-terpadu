@@ -15,6 +15,16 @@ interface IpkTrendChartProps {
 export const IpkTrendChart: React.FC<IpkTrendChartProps> = ({ data }) => {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
+  if (data.length === 0) {
+    return (
+      <div className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-center items-center min-h-[260px] text-center">
+        <TrendingUp className="w-6 h-6 text-slate-300 mb-2" />
+        <h3 className="font-semibold text-slate-800">Grafik Perkembangan IPK & IPS</h3>
+        <p className="text-xs text-slate-500 mt-1">Belum ada data nilai untuk menampilkan grafik tren IPK.</p>
+      </div>
+    );
+  }
+
   const minGpa = 3.0;
   const maxGpa = 4.0;
   const chartHeight = 180;
@@ -23,7 +33,8 @@ export const IpkTrendChart: React.FC<IpkTrendChartProps> = ({ data }) => {
   const paddingY = 25;
 
   const getX = (index: number) => {
-    return paddingX + (index * (chartWidth - 2 * paddingX)) / (data.length - 1 || 1);
+    if (data.length === 1) return chartWidth / 2;
+    return paddingX + (index * (chartWidth - 2 * paddingX)) / (data.length - 1);
   };
 
   const getY = (val: number) => {

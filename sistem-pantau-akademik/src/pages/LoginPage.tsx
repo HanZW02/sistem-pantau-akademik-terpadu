@@ -5,7 +5,7 @@ export default function LoginPage() {
     <main className="login">
       <section className="login__brand">
         <p className="wordmark">SIPADU<br />
-          SISTEM LAYANAN TERPADU
+          SISTEM PANTAU TERPADU
         </p>
         <div>
           <h1>Orang tua tidak perlu menunggu rapor untuk tahu.</h1>

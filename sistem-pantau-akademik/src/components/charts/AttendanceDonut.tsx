@@ -90,6 +90,11 @@ export const AttendanceDonut: React.FC<{ data: AttendanceSummaryProps }> = ({ da
             Rincian Kehadiran Per Mata Kuliah
           </h4>
           <div className="space-y-2.5">
+            {data.perMataKuliah.length === 0 && (
+              <p className="text-xs text-slate-500 py-3 text-center">
+                Belum ada data presensi tercatat di database.
+              </p>
+            )}
             {data.perMataKuliah.map((mk, idx) => (
               <div key={idx} className="text-xs">
                 <div className="flex justify-between items-center mb-1">

@@ -12,18 +12,17 @@ import {
   MapPin,
   User,
 } from 'lucide-react';
-import type { Mahasiswa, Nilai, Jadwal, Ukt } from '../../types/sipadu';
+import type { Mahasiswa, Nilai, Jadwal, Ukt, Kehadiran } from '../../types/sipadu';
 import { MetricCard } from '../common/MetricCard';
 import { IpkTrendChart } from '../charts/IpkTrendChart';
 import { AttendanceDonut } from '../charts/AttendanceDonut';
-// TODO: dua data ini masih contoh. Ganti setelah tabel kehadiran dipakai.
-import { mockSemesterGpa, mockKehadiranSummary } from '../../data/mockData';
 
 interface MahasiswaDashboardProps {
   mahasiswa: Mahasiswa;
   nilaiList: Nilai[];
   jadwalList: Jadwal[];
   uktList: Ukt[];
+  kehadiranList: Kehadiran[];
   prodiNama?: string;
 }
 
@@ -82,6 +81,7 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
   nilaiList,
   jadwalList,
   uktList,
+  kehadiranList,
   prodiNama,
 }) => {
   const [activeTab, setActiveTab] = useState<Tab>('ringkasan');
@@ -114,6 +114,66 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
   // UKT terbaru = semester tertinggi
   const latestUkt: Ukt | undefined = [...uktList].sort((a, b) => b.semester - a.semester)[0];
   const uktStyle = latestUkt ? UKT_STYLE[latestUkt.status] : null;
+
+  // Tren IPK & IPS per semester dihitung langsung dari nilaiList
+  const semesterGpaData = useMemo(() => {
+    const ascSemesters = Array.from(new Set(nilaiList.map((n) => n.semester))).sort((a, b) => a - b);
+    let cumSks = 0;
+    let cumMutu = 0;
+
+    return ascSemesters.map((sem) => {
+      const rows = nilaiList.filter((n) => n.semester === sem);
+      const semSks = rows.reduce((a, n) => a + sksOf(n), 0);
+      const semMutu = rows.reduce((a, n) => a + mutuOf(n), 0);
+      const ips = semSks > 0 ? Number((semMutu / semSks).toFixed(2)) : 0;
+
+      cumSks += semSks;
+      cumMutu += semMutu;
+      const ipkSem = cumSks > 0 ? Number((cumMutu / cumSks).toFixed(2)) : 0;
+
+      return {
+        semester: `Sem ${sem}`,
+        ips,
+        ipk: ipkSem,
+        sks: semSks,
+      };
+    });
+  }, [nilaiList]);
+
+  // Rekap kehadiran dihitung langsung dari kehadiranList & jadwalList
+  const kehadiranSummary = useMemo(() => {
+    const totalPertemuan = kehadiranList.length;
+    const hadir = kehadiranList.filter((k) => k.status === 'hadir').length;
+    const sakit = kehadiranList.filter((k) => k.status === 'sakit').length;
+    const izin = kehadiranList.filter((k) => k.status === 'izin').length;
+    const alfa = kehadiranList.filter((k) => k.status === 'alfa').length;
+    const persentase = totalPertemuan > 0 ? Number(((hadir / totalPertemuan) * 100).toFixed(1)) : 0;
+
+    const perMkMap = new Map<number, { nama_mk: string; hadir: number; total: number }>();
+    for (const k of kehadiranList) {
+      const jadwal = jadwalList.find((j) => j.id === k.jadwal_id);
+      const namaMk = k.mata_kuliah_nama || jadwal?.mata_kuliah?.nama_mk || `Jadwal #${k.jadwal_id}`;
+      const cur = perMkMap.get(k.jadwal_id) ?? { nama_mk: namaMk, hadir: 0, total: 0 };
+      cur.total += 1;
+      if (k.status === 'hadir') cur.hadir += 1;
+      perMkMap.set(k.jadwal_id, cur);
+    }
+
+    const perMataKuliah = Array.from(perMkMap.values()).map((mk) => ({
+      ...mk,
+      persentase: mk.total > 0 ? Number(((mk.hadir / mk.total) * 100).toFixed(1)) : 0,
+    }));
+
+    return {
+      totalPertemuan,
+      hadir,
+      sakit,
+      izin,
+      alfa,
+      persentase,
+      perMataKuliah,
+    };
+  }, [kehadiranList, jadwalList]);
 
   const tabs: { id: Tab; label: string; icon: typeof Layers }[] = [
     { id: 'ringkasan', label: 'Ringkasan Terpadu (UC-11)', icon: Layers },
@@ -186,13 +246,22 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
           icon={<BookOpen className="w-6 h-6" />}
         />
 
-        {/* TODO: masih data contoh sampai tabel kehadiran dipakai */}
         <MetricCard
           title="Tingkat Presensi (UC-08)"
-          value={`${mockKehadiranSummary.persentase}%`}
-          subtitle="52 Hadir dari 56 Pertemuan"
+          value={kehadiranSummary.totalPertemuan > 0 ? `${kehadiranSummary.persentase}%` : '—'}
+          subtitle={
+            kehadiranSummary.totalPertemuan > 0
+              ? `${kehadiranSummary.hadir} Hadir dari ${kehadiranSummary.totalPertemuan} Pertemuan`
+              : 'Belum ada presensi tercatat'
+          }
           colorTheme="emerald"
-          badge={{ text: 'Aman UAS', variant: 'success' }}
+          badge={
+            kehadiranSummary.totalPertemuan === 0
+              ? { text: 'Belum ada data', variant: 'info' }
+              : kehadiranSummary.persentase >= 75
+                ? { text: 'Aman UAS', variant: 'success' }
+                : { text: 'Kurang (<75%)', variant: 'warning' }
+          }
           icon={<CheckCircle2 className="w-6 h-6" />}
         />
 
@@ -236,10 +305,9 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
       {/* Ringkasan */}
       {activeTab === 'ringkasan' && (
         <div className="space-y-6">
-          {/* TODO: dua grafik ini masih data contoh */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <IpkTrendChart data={mockSemesterGpa} />
-            <AttendanceDonut data={mockKehadiranSummary} />
+            <IpkTrendChart data={semesterGpaData} />
+            <AttendanceDonut data={kehadiranSummary} />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -481,10 +549,10 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
         </div>
       )}
 
-      {/* Presensi (TODO: masih data contoh) */}
+      {/* Presensi */}
       {activeTab === 'presensi' && (
         <div className="space-y-6">
-          <AttendanceDonut data={mockKehadiranSummary} />
+          <AttendanceDonut data={kehadiranSummary} />
         </div>
       )}
 

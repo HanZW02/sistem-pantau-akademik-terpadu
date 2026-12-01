@@ -1,29 +1,11 @@
 import type {
   Mahasiswa,
-  Prodi,
   Dosen,
   Ruang,
-  MataKuliah,
-  Jadwal,
-  Nilai,
   Ukt,
   ParentAccessToken,
   TokenAccessLog,
-  User,
 } from '../types/sipadu';
-
-export const mockUsers: User[] = [
-  { id: 1, username: 'admin', role: 'admin', created_at: '2024-01-15 08:00:00' },
-  { id: 2, username: '1251420108', role: 'mahasiswa', created_at: '2024-08-20 09:30:00' },
-  { id: 3, username: '1251420042', role: 'mahasiswa', created_at: '2024-08-20 09:31:00' },
-  { id: 4, username: '1251420043', role: 'mahasiswa', created_at: '2024-08-20 09:32:00' },
-  { id: 5, username: '1251420047', role: 'mahasiswa', created_at: '2024-08-20 09:33:00' },
-];
-
-export const mockProdi: Prodi[] = [
-  { id: 1, kode: 'TIF', nama: 'Teknik Informatika' },
-  { id: 2, kode: 'SI', nama: 'Sistem Informasi' },
-];
 
 export const mockDosen: Dosen[] = [
   { id: 1, nidn: '0412058001', nama: 'Luh Kesuma Wardhani, S.T., M.T.' },
@@ -81,103 +63,9 @@ export const mockMahasiswaList: Mahasiswa[] = [
   },
 ];
 
-export const mockMataKuliah: MataKuliah[] = [
-  { id: 1, kode_mk: 'TIF201', nama_mk: 'Rekayasa Perangkat Lunak', sks: 3 },
-  { id: 2, kode_mk: 'TIF202', nama_mk: 'Basis Data Terdistribusi', sks: 3 },
-  { id: 3, kode_mk: 'TIF203', nama_mk: 'Pemrograman Web Berbasis Komponen', sks: 3 },
-  { id: 4, kode_mk: 'TIF204', nama_mk: 'Jaringan Komputer & Komunikasi Data', sks: 3 },
-  { id: 5, kode_mk: 'TIF205', nama_mk: 'Kecerdasan Buatan & Sistem Pakar', sks: 3 },
-  { id: 6, kode_mk: 'TIF206', nama_mk: 'Struktur Data & Algoritma', sks: 4 },
-  { id: 7, kode_mk: 'TIF101', nama_mk: 'Algoritma & Pemrograman Dasar', sks: 4 },
-  { id: 8, kode_mk: 'TIF102', nama_mk: 'Matematika Diskrit', sks: 3 },
-];
 
-export const mockNilai: Nilai[] = [
-  // Semester 4 (Berjalan)
-  { id: 1, mahasiswa_id: 1, mata_kuliah_id: 1, mata_kuliah: mockMataKuliah[0], semester: 4, tahun_ajaran: '2025/2026', nilai_angka: 88, nilai_huruf: 'A', bobot: 4.0 },
-  { id: 2, mahasiswa_id: 1, mata_kuliah_id: 2, mata_kuliah: mockMataKuliah[1], semester: 4, tahun_ajaran: '2025/2026', nilai_angka: 85, nilai_huruf: 'A', bobot: 4.0 },
-  { id: 3, mahasiswa_id: 1, mata_kuliah_id: 3, mata_kuliah: mockMataKuliah[2], semester: 4, tahun_ajaran: '2025/2026', nilai_angka: 92, nilai_huruf: 'A', bobot: 4.0 },
-  { id: 4, mahasiswa_id: 1, mata_kuliah_id: 4, mata_kuliah: mockMataKuliah[3], semester: 4, tahun_ajaran: '2025/2026', nilai_angka: 82, nilai_huruf: 'A-', bobot: 3.7 },
-  { id: 5, mahasiswa_id: 1, mata_kuliah_id: 5, mata_kuliah: mockMataKuliah[4], semester: 4, tahun_ajaran: '2025/2026', nilai_angka: 86, nilai_huruf: 'A', bobot: 4.0 },
-  // Semester 3
-  { id: 6, mahasiswa_id: 1, mata_kuliah_id: 6, mata_kuliah: mockMataKuliah[5], semester: 3, tahun_ajaran: '2025/2026', nilai_angka: 87, nilai_huruf: 'A', bobot: 4.0 },
-  { id: 7, mahasiswa_id: 1, mata_kuliah_id: 2, mata_kuliah: mockMataKuliah[1], semester: 3, tahun_ajaran: '2025/2026', nilai_angka: 80, nilai_huruf: 'A-', bobot: 3.7 },
-  { id: 8, mahasiswa_id: 1, mata_kuliah_id: 3, mata_kuliah: mockMataKuliah[2], semester: 3, tahun_ajaran: '2025/2026', nilai_angka: 89, nilai_huruf: 'A', bobot: 4.0 },
-  // Semester 2
-  { id: 9, mahasiswa_id: 1, mata_kuliah_id: 7, mata_kuliah: mockMataKuliah[6], semester: 2, tahun_ajaran: '2024/2025', nilai_angka: 84, nilai_huruf: 'A-', bobot: 3.7 },
-  { id: 10, mahasiswa_id: 1, mata_kuliah_id: 8, mata_kuliah: mockMataKuliah[7], semester: 2, tahun_ajaran: '2024/2025', nilai_angka: 81, nilai_huruf: 'A-', bobot: 3.7 },
-  // Semester 1
-  { id: 11, mahasiswa_id: 1, mata_kuliah_id: 7, mata_kuliah: mockMataKuliah[6], semester: 1, tahun_ajaran: '2024/2025', nilai_angka: 85, nilai_huruf: 'A', bobot: 4.0 },
-  { id: 12, mahasiswa_id: 1, mata_kuliah_id: 8, mata_kuliah: mockMataKuliah[7], semester: 1, tahun_ajaran: '2024/2025', nilai_angka: 78, nilai_huruf: 'B+', bobot: 3.3 },
-];
 
-export const mockJadwal: Jadwal[] = [
-  {
-    id: 1,
-    mata_kuliah_id: 1,
-    mata_kuliah: mockMataKuliah[0],
-    dosen_id: 1,
-    dosen: mockDosen[0],
-    ruang_id: 1,
-    ruang: mockRuang[0],
-    tahun_ajaran: '2025/2026 Genap',
-    hari: 'Senin',
-    jam_mulai: '08:00',
-    jam_selesai: '10:30',
-  },
-  {
-    id: 2,
-    mata_kuliah_id: 3,
-    mata_kuliah: mockMataKuliah[2],
-    dosen_id: 2,
-    dosen: mockDosen[1],
-    ruang_id: 1,
-    ruang: mockRuang[0],
-    tahun_ajaran: '2025/2026 Genap',
-    hari: 'Senin',
-    jam_mulai: '13:00',
-    jam_selesai: '15:30',
-  },
-  {
-    id: 3,
-    mata_kuliah_id: 2,
-    mata_kuliah: mockMataKuliah[1],
-    dosen_id: 4,
-    dosen: mockDosen[3],
-    ruang_id: 2,
-    ruang: mockRuang[1],
-    tahun_ajaran: '2025/2026 Genap',
-    hari: 'Selasa',
-    jam_mulai: '09:30',
-    jam_selesai: '12:00',
-  },
-  {
-    id: 4,
-    mata_kuliah_id: 5,
-    mata_kuliah: mockMataKuliah[4],
-    dosen_id: 3,
-    dosen: mockDosen[2],
-    ruang_id: 3,
-    ruang: mockRuang[2],
-    tahun_ajaran: '2025/2026 Genap',
-    hari: 'Rabu',
-    jam_mulai: '10:00',
-    jam_selesai: '12:30',
-  },
-  {
-    id: 5,
-    mata_kuliah_id: 4,
-    mata_kuliah: mockMataKuliah[3],
-    dosen_id: 4,
-    dosen: mockDosen[3],
-    ruang_id: 2,
-    ruang: mockRuang[1],
-    tahun_ajaran: '2025/2026 Genap',
-    hari: 'Kamis',
-    jam_mulai: '13:30',
-    jam_selesai: '16:00',
-  },
-];
+
 
 export const mockKehadiranSummary = {
   totalPertemuan: 56,

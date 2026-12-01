@@ -4,6 +4,7 @@ import type {
   ActiveRole,
   Dosen,
   Jadwal,
+  Kehadiran,
   Mahasiswa,
   MataKuliah,
   Nilai,
@@ -63,6 +64,7 @@ export const Dashboard: React.FC = () => {
   const [nilaiList, setNilaiList] = useState<Nilai[]>([]);
   const [jadwalList, setJadwalList] = useState<Jadwal[]>([]);
   const [uktList, setUktList] = useState<Ukt[]>([]);
+  const [kehadiranList, setKehadiranList] = useState<Kehadiran[]>([]);
   const [tokens, setTokens] = useState<ParentAccessToken[]>([]);
   const [tokenLogs, setTokenLogs] = useState<TokenAccessLog[]>([]);
   const [userList, setUserList] = useState<User[]>([]);
@@ -86,13 +88,15 @@ export const Dashboard: React.FC = () => {
         let qMhs = supabase.from('mahasiswa').select('*').order('nama');
         let qNilai = supabase.from('nilai').select('*');
         let qUkt = supabase.from('ukt').select('*');
+        let qKehadiran = supabase.from('kehadiran').select('*');
         if (scoped) {
           qMhs = qMhs.eq('id', mhsId);
           qNilai = qNilai.eq('mahasiswa_id', mhsId);
           qUkt = qUkt.eq('mahasiswa_id', mhsId);
+          qKehadiran = qKehadiran.eq('mahasiswa_id', mhsId);
         }
 
-        const [mhs, mk, dosen, ruang, jadwal, nilai, ukt, prodi] = await Promise.all([
+        const [mhs, mk, dosen, ruang, jadwal, nilai, ukt, prodi, kehadiran] = await Promise.all([
           qMhs,
           supabase.from('mata_kuliah').select('*'),
           supabase.from('dosen').select('*'),
@@ -101,11 +105,13 @@ export const Dashboard: React.FC = () => {
           qNilai,
           qUkt,
           supabase.from('prodi').select('*'),
+          qKehadiran,
         ]);
 
         const checks: [string, { error: { message: string } | null }][] = [
           ['mahasiswa', mhs], ['mata_kuliah', mk], ['dosen', dosen],
-          ['ruang', ruang], ['jadwal', jadwal], ['nilai', nilai], ['ukt', ukt], ['prodi', prodi],
+          ['ruang', ruang], ['jadwal', jadwal], ['nilai', nilai],
+          ['ukt', ukt], ['prodi', prodi], ['kehadiran', kehadiran],
         ];
         for (const [name, res] of checks) {
           if (res.error) throw new Error(`${name}: ${res.error.message}`);
@@ -147,6 +153,7 @@ export const Dashboard: React.FC = () => {
         setJadwalList(jadwalRows);
         setUktList((ukt.data ?? []) as Ukt[]);
         setProdiList((prodi.data ?? []) as Prodi[]);
+        setKehadiranList((kehadiran.data ?? []) as Kehadiran[]);
         setTokens(tokenRows);
         setTokenLogs(logRows);
         setUserList(userRows);
@@ -253,6 +260,10 @@ export const Dashboard: React.FC = () => {
     () => uktList.filter((u) => u.mahasiswa_id === studentId),
     [uktList, studentId]
   );
+  const currentStudentKehadiran = useMemo(
+    () => kehadiranList.filter((k) => k.mahasiswa_id === studentId),
+    [kehadiranList, studentId]
+  );
 
   // ---------- tampilan ----------
   let body: React.ReactNode;
@@ -271,6 +282,7 @@ export const Dashboard: React.FC = () => {
         nilaiList={currentStudentNilai}
         jadwalList={jadwalList}
         uktList={currentStudentUkt}
+        kehadiranList={currentStudentKehadiran}
         prodiNama={prodiList.find((p) => p.id === selectedMahasiswa.prodi_id)?.nama}
       />
     );
