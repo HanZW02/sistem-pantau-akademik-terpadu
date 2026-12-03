@@ -292,6 +292,9 @@ export const Dashboard: React.FC = () => {
         mahasiswa={selectedMahasiswa}
         nilaiList={currentStudentNilai}
         uktList={currentStudentUkt}
+        jadwalList={jadwalList}
+        kehadiranList={currentStudentKehadiran}
+        prodiNama={prodiList.find((p) => p.id === selectedMahasiswa.prodi_id)?.nama}
       />
     );
   } else {
@@ -341,18 +344,6 @@ export const Dashboard: React.FC = () => {
           </button>
         )}
       </main>
-
-      <footer className="bg-white border-t border-slate-200 mt-12 py-6 text-xs text-slate-500 text-center">
-        <div className="max-w-7xl mx-auto px-4 space-y-1">
-          <p className="font-semibold text-slate-700">
-            SIPADU (Sistem Pantau Akademik Terpadu) • Implementasi FR-08
-          </p>
-          <p>Mata Kuliah Rekayasa Perangkat Lunak • UIN Syarif Hidayatullah Jakarta 2026</p>
-          <p className="text-[11px] text-slate-400">
-            Tim Pengembang: Rasya Vikran Annadief (1251420108), Rizki Mubarok (1251420042), Rasha Arrazi (1251420043), Rayhan Akmal Wibowo (1251420047)
-          </p>
-        </div>
-      </footer>
     </div>
   );
 };
