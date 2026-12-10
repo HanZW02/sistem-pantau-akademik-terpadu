@@ -39,17 +39,17 @@ export interface MataKuliah {
 // ENT-06: Mahasiswa
 export interface Mahasiswa {
   id: number;
-  user_id?: number;
-  prodi_id: number;
+  user_id?: number | null;
+  prodi_id: number | null;
   nim: string;
   nama: string;
   angkatan: number;
   status: 'aktif' | 'cuti' | 'lulus' | 'nonaktif';
-  dosen_pa?: string;
-  foto?: string;
+  dosen_pa?: string | null;
+  foto?: string | null;
 }
 
-// ENT-07: Jadwal
+// ENT-07: Jadwal 
 export interface Jadwal {
   id: number;
   mata_kuliah_id: number;
@@ -58,23 +58,31 @@ export interface Jadwal {
   dosen?: Dosen;
   ruang_id: number;
   ruang?: Ruang;
-  tahun_ajaran: string;
-  hari: 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat';
+  hari: 'Senin' | 'Selasa' | 'Rabu' | 'Kamis' | 'Jumat' | string;
   jam_mulai: string;
   jam_selesai: string;
+  kelas: string;
+  tahun_ajaran?: string;
 }
 
-// ENT-08: Nilai
+export type NilaiHuruf = 'A' | 'A-' | 'B+' | 'B' | 'B-' | 'C+' | 'C' | 'D' | 'E';
+
+// ENT-08: Nilai 
 export interface Nilai {
   id: number;
   mahasiswa_id: number;
   mata_kuliah_id: number;
   mata_kuliah?: MataKuliah;
   semester: number;
-  tahun_ajaran: string;
-  nilai_angka: number;
-  nilai_huruf: 'A' | 'A-' | 'B+' | 'B' | 'B-' | 'C+' | 'C' | 'D' | 'E';
+  nilai_tugas: number;
+  nilai_uts: number;
+  nilai_uas: number;
+  nilai_akhir: NilaiHuruf | string;
   bobot: number;
+  status_lulus: boolean;
+  nilai_angka: number;
+  nilai_huruf: NilaiHuruf | string;
+  tahun_ajaran?: string;
 }
 
 // ENT-09: Kehadiran
@@ -97,8 +105,8 @@ export interface Ukt {
   jumlah: number;
   status: 'lunas' | 'cicilan' | 'belum_bayar';
   jatuh_tempo: string;
-  tanggal_bayar?: string;
-  metode_pembayaran?: string;
+  tanggal_bayar?: string | null;
+  metode_pembayaran?: string | null;
 }
 
 // ENT-11: Parent Access Tokens
@@ -106,23 +114,40 @@ export interface ParentAccessToken {
   id: number;
   mahasiswa_id: number;
   mahasiswa?: Mahasiswa;
-  created_by: number;
+  created_by: number | null;
   token: string;
   is_active: boolean;
   created_at: string;
-  revoked_at?: string;
-  last_used_at?: string;
+  revoked_at?: string | null;
+  last_used_at?: string | null;
 }
 
 // ENT-12: Token Access Logs
+export type TokenLogStatus = 'success' | 'invalid' | 'expired' | 'revoked';
+
 export interface TokenAccessLog {
   id: number;
-  token_id: number;
+  token_id: number | null;
   token_preview: string;
   ip_address: string;
   user_agent: string;
-  status: 'success' | 'invalid' | 'expired' | 'revoked';
+  status: TokenLogStatus;
   accessed_at: string;
 }
 
 export type ActiveRole = 'mahasiswa' | 'orang_tua' | 'admin';
+
+export interface SipaduDataBundle {
+  mahasiswaList: Mahasiswa[];
+  prodiList: Prodi[];
+  dosenList: Dosen[];
+  ruangList: Ruang[];
+  mataKuliahList: MataKuliah[];
+  jadwalList: Jadwal[];
+  nilaiList: Nilai[];
+  kehadiranList: Kehadiran[];
+  uktList: Ukt[];
+  tokens: ParentAccessToken[];
+  tokenLogs: TokenAccessLog[];
+  userList: User[];
+}
