@@ -6,156 +6,83 @@ import {
   CheckCircle2,
   CreditCard,
   HeartHandshake,
+  Lock,
   Info,
 } from 'lucide-react';
-import type { Mahasiswa, Nilai, Ukt, Jadwal, Kehadiran } from '../../types/sipadu';
+import type { Jadwal, Kehadiran, Mahasiswa, Nilai, Ukt } from '../../types/sipadu';
 import { MetricCard } from '../common/MetricCard';
 import { IpkTrendChart } from '../charts/IpkTrendChart';
+import {
+  TARGET_SKS,
+  UKT_STYLE,
+  buildAttendance,
+  buildSemesterGpa,
+  fmt,
+  ipsOf,
+  mutuOf,
+  rupiah,
+  sksOf,
+} from '../../lib/akademik';
+import { DosenChatCard } from './DosenChatCard';
+import type { DosenKontak } from '../../lib/whatsapp';
 
 interface OrangTuaDashboardProps {
   mahasiswa: Mahasiswa;
   nilaiList: Nilai[];
   uktList: Ukt[];
-  jadwalList: Jadwal[];
   kehadiranList: Kehadiran[];
+  jadwalList: Jadwal[];
   prodiNama?: string;
+  dosenPa?: DosenKontak;
 }
-
-const num = (v: unknown) => Number(v) || 0;
-const rupiah = (v: unknown) => `Rp ${num(v).toLocaleString('id-ID')}`;
-const sksOf = (n: Nilai) => num(n.mata_kuliah?.sks);
-const mutuOf = (n: Nilai) => num(n.bobot) * sksOf(n);
-
-const UKT_STATUS_META: Record<
-  Ukt['status'],
-  { label: string; box: string; head: string; amount: string; text: string; badge: string; textColor: string }
-> = {
-  lunas: {
-    label: 'LUNAS',
-    box: 'bg-emerald-50 border-emerald-200',
-    head: 'text-emerald-800',
-    amount: 'text-emerald-950',
-    text: 'text-emerald-800',
-    badge: 'bg-emerald-600 text-white',
-    textColor: 'text-emerald-600',
-  },
-  cicilan: {
-    label: 'CICILAN',
-    box: 'bg-amber-50 border-amber-200',
-    head: 'text-amber-800',
-    amount: 'text-amber-950',
-    text: 'text-amber-800',
-    badge: 'bg-amber-600 text-white',
-    textColor: 'text-amber-600',
-  },
-  belum_bayar: {
-    label: 'BELUM BAYAR',
-    box: 'bg-red-50 border-red-200',
-    head: 'text-red-800',
-    amount: 'text-red-950',
-    text: 'text-red-800',
-    badge: 'bg-red-600 text-white',
-    textColor: 'text-red-600',
-  },
-};
 
 export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
   mahasiswa,
   nilaiList,
   uktList,
-  jadwalList,
   kehadiranList,
+  jadwalList,
   prodiNama,
+  dosenPa,
 }) => {
+  const [pickedSemester, setPickedSemester] = useState<number | null>(null);
+
+  // ---------- semua angka dihitung dari data ----------
   const semesters = useMemo(
     () => Array.from(new Set(nilaiList.map((n) => n.semester))).sort((a, b) => b - a),
     [nilaiList]
   );
   const currentSemester = semesters[0] ?? null;
-  const [selectedSemester, setSelectedSemester] = useState<number | null>(null);
-  const activeSemester = selectedSemester ?? currentSemester;
+  const selectedSemester =
+    pickedSemester !== null && semesters.includes(pickedSemester) ? pickedSemester : currentSemester;
 
-  // Hitung IPK kumulatif & total SKS dari database
-  const totalSksSemua = useMemo(() => nilaiList.reduce((sum, n) => sum + sksOf(n), 0), [nilaiList]);
-  const totalMutuSemua = useMemo(() => nilaiList.reduce((sum, n) => sum + mutuOf(n), 0), [nilaiList]);
-  const ipkNum = totalSksSemua > 0 ? totalMutuSemua / totalSksSemua : null;
-  const ipkFormatted = ipkNum !== null ? ipkNum.toFixed(2) : '—';
-
-  const predikatLabel =
-    ipkNum === null
-      ? 'Belum ada data nilai'
-      : ipkNum >= 3.51
-        ? 'Kategori: Sangat Memuaskan (Cum Laude)'
-        : ipkNum >= 3.0
-          ? 'Kategori: Sangat Memuaskan'
-          : 'Kategori: Memuaskan';
-
-  // Filter nilai per semester terpilih
-  const semesterGrades = useMemo(
-    () => (activeSemester === null ? [] : nilaiList.filter((n) => n.semester === activeSemester)),
-    [nilaiList, activeSemester]
-  );
+  const semesterGrades = selectedSemester === null ? [] : nilaiList.filter((n) => n.semester === selectedSemester);
   const totalSks = semesterGrades.reduce((sum, n) => sum + sksOf(n), 0);
-  const totalMutu = semesterGrades.reduce((sum, n) => sum + mutuOf(n), 0);
-  const ips = totalSks > 0 ? (totalMutu / totalSks).toFixed(2) : '—';
+  const ips = fmt(ipsOf(semesterGrades));
 
-  // Tren IPK & IPS untuk IpkTrendChart
-  const semesterGpaData = useMemo(() => {
-    const ascSemesters = [...semesters].sort((a, b) => a - b);
-    let cumSks = 0;
-    let cumMutu = 0;
+  const ipk = ipsOf(nilaiList);
+  const ipsTerakhir =
+    currentSemester === null ? null : ipsOf(nilaiList.filter((n) => n.semester === currentSemester));
+  const totalSksSemua = nilaiList.reduce((a, n) => a + sksOf(n), 0);
+  const persenSks = Math.min(100, Math.round((totalSksSemua / TARGET_SKS) * 100));
+  const tahunAjaranOf = (sem: number) => nilaiList.find((n) => n.semester === sem)?.tahun_ajaran;
 
-    return ascSemesters.map((sem) => {
-      const rows = nilaiList.filter((n) => n.semester === sem);
-      const semSks = rows.reduce((a, n) => a + sksOf(n), 0);
-      const semMutu = rows.reduce((a, n) => a + mutuOf(n), 0);
-      const semIps = semSks > 0 ? Number((semMutu / semSks).toFixed(2)) : 0;
+  const semesterGpa = useMemo(() => buildSemesterGpa(nilaiList), [nilaiList]);
+  const attendance = useMemo(() => buildAttendance(kehadiranList, jadwalList), [kehadiranList, jadwalList]);
+  const hasAttendance = attendance.totalPertemuan > 0;
+  const attendanceSafe = attendance.persentase >= 75;
 
-      cumSks += semSks;
-      cumMutu += semMutu;
-      const semIpk = cumSks > 0 ? Number((cumMutu / cumSks).toFixed(2)) : 0;
+  const attendanceBadge = !hasAttendance
+    ? { text: 'Belum ada data', variant: 'info' as const }
+    : attendanceSafe
+      ? { text: 'Memenuhi syarat', variant: 'success' as const }
+      : { text: 'Perlu perhatian', variant: 'danger' as const };
 
-      return {
-        semester: `Sem ${sem}`,
-        ips: semIps,
-        ipk: semIpk,
-        sks: semSks,
-      };
-    });
-  }, [nilaiList, semesters]);
-
-  // Rekap kehadiran dari tabel kehadiran
-  const kehadiranSummary = useMemo(() => {
-    const totalPertemuan = kehadiranList.length;
-    const hadir = kehadiranList.filter((k) => k.status === 'hadir').length;
-    const sakit = kehadiranList.filter((k) => k.status === 'sakit').length;
-    const izin = kehadiranList.filter((k) => k.status === 'izin').length;
-    const alfa = kehadiranList.filter((k) => k.status === 'alfa').length;
-    const persentase = totalPertemuan > 0 ? Number(((hadir / totalPertemuan) * 100).toFixed(1)) : 0;
-
-    const perMkMap = new Map<number, { nama_mk: string; hadir: number; total: number }>();
-    for (const k of kehadiranList) {
-      const jadwal = jadwalList.find((j) => j.id === k.jadwal_id);
-      const namaMk = k.mata_kuliah_nama || jadwal?.mata_kuliah?.nama_mk || `Jadwal #${k.jadwal_id}`;
-      const cur = perMkMap.get(k.jadwal_id) ?? { nama_mk: namaMk, hadir: 0, total: 0 };
-      cur.total += 1;
-      if (k.status === 'hadir') cur.hadir += 1;
-      perMkMap.set(k.jadwal_id, cur);
-    }
-
-    const perMataKuliah = Array.from(perMkMap.values()).map((mk) => ({
-      ...mk,
-      persentase: mk.total > 0 ? Number(((mk.hadir / mk.total) * 100).toFixed(1)) : 0,
-    }));
-
-    return { totalPertemuan, hadir, sakit, izin, alfa, persentase, perMataKuliah };
-  }, [kehadiranList, jadwalList]);
-
-  // UKT terbaru & riwayat sebelumnya
-  const sortedUkt = useMemo(() => [...uktList].sort((a, b) => b.semester - a.semester), [uktList]);
-  const latestUkt = sortedUkt[0];
-  const previousUkt = sortedUkt.slice(1).sort((a, b) => a.semester - b.semester);
-  const latestUktMeta = latestUkt ? UKT_STATUS_META[latestUkt.status] : null;
+  const uktSorted = [...uktList].sort((a, b) => a.semester - b.semester);
+  const latestUkt: Ukt | undefined = uktSorted[uktSorted.length - 1];
+  const uktRiwayat = uktSorted.slice(0, -1);
+  const uktStyle = latestUkt ? UKT_STYLE[latestUkt.status] : null;
+  const adaTunggakan = uktList.some((u) => u.status !== 'lunas');
 
   return (
     <div className="space-y-6">
@@ -171,21 +98,29 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
                 <span className="bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" /> Portal Pantau Orang Tua / Wali
                 </span>
+                <span className="bg-slate-700/60 text-slate-300 text-xs px-2.5 py-0.5 rounded-full font-medium">
+                  Akses Token (Read-Only)
+                </span>
               </div>
               <h2 className="text-xl font-bold tracking-tight text-white mt-1">
                 Pemantauan Studi: {mahasiswa.nama}
               </h2>
               <p className="text-xs text-emerald-100/80 mt-1">
-                NIM: <strong className="text-white font-mono">{mahasiswa.nim}</strong> •{' '}
-                {prodiNama ?? 'Teknik Informatika'} • Semester {currentSemester ?? '—'}
+                NIM: <strong className="text-white font-mono">{mahasiswa.nim}</strong> • {prodiNama ?? '—'} • Semester{' '}
+                {currentSemester ?? '—'}
               </p>
             </div>
           </div>
 
-  
+          <div className="bg-emerald-950/60 border border-emerald-500/30 rounded-xl px-4 py-2.5 text-right w-full md:w-auto">
+            <div className="flex items-center justify-start md:justify-end gap-1.5 text-emerald-300 text-xs font-semibold">
+              <Lock className="w-3.5 h-3.5" />
+              <span>Token Akses Resmi Aktif</span>
+            </div>
+            <p className="text-[11px] text-slate-300 mt-0.5">Mode Baca Saja (Tanpa Akun & Password)</p>
+          </div>
         </div>
 
-        {/* Notice Bar for Parents */}
         <div className="mt-4 pt-3 border-t border-white/10 flex items-center gap-2 text-xs text-emerald-100/90">
           <Info className="w-4 h-4 text-emerald-300 shrink-0" />
           <span>
@@ -194,24 +129,21 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
         </div>
       </div>
 
-      {/* 4 Summary Cards specifically worded for parents */}
+      {/* 4 Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
           title="Indeks Prestasi (IPK)"
-          value={ipkFormatted}
-          subtitle={predikatLabel}
+          value={fmt(ipk)}
+          subtitle={`IPS semester terakhir: ${fmt(ipsTerakhir)}`}
           colorTheme="indigo"
-          badge={{
-            text: ipkNum !== null && ipkNum >= 3.5 ? 'Sangat Baik' : ipkNum !== null ? 'Baik' : 'Belum ada data',
-            variant: ipkNum !== null ? 'success' : 'info',
-          }}
+          badge={{ text: `${nilaiList.length} mata kuliah`, variant: 'info' }}
           icon={<GraduationCap className="w-6 h-6" />}
         />
 
         <MetricCard
           title="Total SKS Diselesaikan"
           value={`${totalSksSemua} SKS`}
-          subtitle={`${nilaiList.length} mata kuliah tercatat`}
+          subtitle={`${persenSks}% dari target ${TARGET_SKS} SKS`}
           colorTheme="blue"
           badge={{ text: `Sem ${currentSemester ?? '—'}`, variant: 'info' }}
           icon={<BookOpen className="w-6 h-6" />}
@@ -219,49 +151,48 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
 
         <MetricCard
           title="Kehadiran di Kelas"
-          value={kehadiranSummary.totalPertemuan > 0 ? `${kehadiranSummary.persentase}%` : '—'}
+          value={hasAttendance ? `${attendance.persentase}%` : '—'}
           subtitle={
-            kehadiranSummary.totalPertemuan > 0
-              ? `${kehadiranSummary.hadir} dari ${kehadiranSummary.totalPertemuan} sesi (${kehadiranSummary.alfa} Alfa)`
-              : 'Belum ada presensi tercatat'
+            hasAttendance
+              ? `${attendance.hadir} dari ${attendance.totalPertemuan} sesi (${attendance.alfa} Alfa)`
+              : 'Belum ada data presensi'
           }
           colorTheme="emerald"
-          badge={
-            kehadiranSummary.totalPertemuan === 0
-              ? { text: 'Belum ada data', variant: 'info' }
-              : kehadiranSummary.persentase >= 75
-                ? { text: 'Disiplin', variant: 'success' }
-                : { text: 'Perlu Perhatian', variant: 'warning' }
-          }
+          badge={attendanceBadge}
           icon={<CheckCircle2 className="w-6 h-6" />}
         />
 
         <MetricCard
           title="Status UKT Mahasiswa"
-          value={latestUktMeta?.label ?? 'BELUM ADA DATA'}
-          subtitle={
-            latestUkt
-              ? `Semester ${latestUkt.semester} • ${rupiah(latestUkt.jumlah)}`
-              : 'Belum ada tagihan tercatat'
-          }
+          value={uktStyle?.label ?? 'BELUM ADA DATA'}
+          subtitle={latestUkt ? `Semester ${latestUkt.semester}` : 'Belum ada tagihan tercatat'}
           colorTheme="amber"
           badge={
-            latestUkt?.status === 'lunas'
-              ? { text: 'Aman', variant: 'success' }
-              : { text: latestUkt ? 'Perlu Pelunasan' : 'Kosong', variant: 'info' }
+            !latestUkt
+              ? undefined
+              : latestUkt.status === 'lunas'
+                ? { text: 'Aman', variant: 'success' }
+                : latestUkt.status === 'cicilan'
+                  ? { text: 'Cicilan', variant: 'warning' }
+                  : { text: 'Belum bayar', variant: 'danger' }
           }
           icon={<CreditCard className="w-6 h-6" />}
         />
       </div>
 
-      {/* Main Grid for Parents: Charts & Attendance */}
+      {/* Charts & Attendance */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* GPA Progress */}
         <div className="space-y-4">
-          <IpkTrendChart data={semesterGpaData} />
+          {semesterGpa.length > 0 ? (
+            <IpkTrendChart data={semesterGpa} targetSks={TARGET_SKS} />
+          ) : (
+            <div className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-xs">
+              <h3 className="font-semibold text-slate-800">Grafik Perkembangan IPK & IPS</h3>
+              <p className="text-sm text-slate-500 mt-2">Belum ada nilai untuk digambarkan.</p>
+            </div>
+          )}
         </div>
 
-        {/* Attendance Monitoring */}
         <div className="bg-white rounded-xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
@@ -269,79 +200,92 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
                 <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                 <h3 className="font-semibold text-slate-800">Catatan Kehadiran Perkuliahan</h3>
               </div>
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                Tingkat Kehadiran: {kehadiranSummary.totalPertemuan > 0 ? `${kehadiranSummary.persentase}%` : '—'}
-              </span>
-            </div>
-
-            <p className="text-xs text-slate-500 mb-4">
-              Rekapitulasi absensi mahasiswa selama perkuliahan semester berjalan:
-            </p>
-
-            <div className="grid grid-cols-4 gap-3 text-center mb-5">
-              <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-xl">
-                <span className="text-xs text-slate-500 font-medium block">Hadir</span>
-                <span className="text-xl font-bold text-emerald-600">{kehadiranSummary.hadir}</span>
-              </div>
-              <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl">
-                <span className="text-xs text-slate-500 font-medium block">Izin</span>
-                <span className="text-xl font-bold text-blue-600">{kehadiranSummary.izin}</span>
-              </div>
-              <div className="p-3 bg-amber-50 border border-amber-100 rounded-xl">
-                <span className="text-xs text-slate-500 font-medium block">Sakit</span>
-                <span className="text-xl font-bold text-amber-600">{kehadiranSummary.sakit}</span>
-              </div>
-              <div className="p-3 bg-rose-50 border border-rose-100 rounded-xl">
-                <span className="text-xs text-slate-500 font-medium block">Alfa</span>
-                <span className="text-xl font-bold text-rose-600">{kehadiranSummary.alfa}</span>
-              </div>
-            </div>
-
-            {/* Attendance bars */}
-            <div className="space-y-3">
-              <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                Kehadiran Tiap Mata Kuliah:
-              </h4>
-              {kehadiranSummary.perMataKuliah.length === 0 && (
-                <p className="text-xs text-slate-500 py-3 text-center">
-                  Belum ada data presensi tercatat.
-                </p>
+              {hasAttendance && (
+                <span
+                  className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${attendanceSafe ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                    }`}
+                >
+                  Tingkat Kehadiran: {attendance.persentase}%
+                </span>
               )}
-              {kehadiranSummary.perMataKuliah.map((mk, idx) => (
-                <div key={idx} className="text-xs">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="font-medium text-slate-800">{mk.nama_mk}</span>
-                    <span className="font-semibold text-emerald-700">{mk.persentase}%</span>
+            </div>
+
+            {!hasAttendance && <p className="text-sm text-slate-500">Belum ada data presensi tercatat.</p>}
+
+            {hasAttendance && (
+              <>
+                <p className="text-xs text-slate-500 mb-4">
+                  Rekapitulasi absensi mahasiswa selama perkuliahan semester berjalan:
+                </p>
+
+                <div className="grid grid-cols-4 gap-3 text-center mb-5">
+                  <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-xl">
+                    <span className="text-xs text-slate-500 font-medium block">Hadir</span>
+                    <span className="text-xl font-bold text-emerald-600">{attendance.hadir}</span>
                   </div>
-                  <div className="w-full bg-slate-100 rounded-full h-2">
-                    <div className="bg-emerald-500 h-2 rounded-full" style={{ width: `${mk.persentase}%` }} />
+                  <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl">
+                    <span className="text-xs text-slate-500 font-medium block">Izin</span>
+                    <span className="text-xl font-bold text-blue-600">{attendance.izin}</span>
+                  </div>
+                  <div className="p-3 bg-amber-50 border border-amber-100 rounded-xl">
+                    <span className="text-xs text-slate-500 font-medium block">Sakit</span>
+                    <span className="text-xl font-bold text-amber-600">{attendance.sakit}</span>
+                  </div>
+                  <div className="p-3 bg-rose-50 border border-rose-100 rounded-xl">
+                    <span className="text-xs text-slate-500 font-medium block">Alfa</span>
+                    <span className="text-xl font-bold text-rose-600">{attendance.alfa}</span>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
 
-          <div className="mt-4 p-3 bg-emerald-50/60 border border-emerald-200/60 rounded-lg text-xs text-emerald-800">
-            {kehadiranSummary.totalPertemuan === 0 ? (
-              <>ℹ <strong>Keterangan untuk Orang Tua:</strong> Data presensi belum diinput oleh dosen pengampu untuk semester ini.</>
-            ) : kehadiranSummary.persentase >= 75 ? (
-              <>✓ <strong>Keterangan untuk Orang Tua:</strong> Mahasiswa memiliki catatan disiplin yang baik dan memenuhi syarat batas absensi kampus (minimal 75%).</>
-            ) : (
-              <>⚠ <strong>Perhatian untuk Orang Tua:</strong> Tingkat kehadiran berada di bawah batas minimal 75% untuk syarat mengikuti UAS.</>
+                <div className="space-y-3">
+                  <h4 className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                    Kehadiran Tiap Mata Kuliah:
+                  </h4>
+                  {attendance.perMataKuliah.map((mk, idx) => (
+                    <div key={idx} className="text-xs">
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="font-medium text-slate-800">{mk.nama_mk}</span>
+                        <span className={`font-semibold ${mk.persentase >= 75 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                          {mk.persentase}%
+                        </span>
+                      </div>
+                      <div className="w-full bg-slate-100 rounded-full h-2">
+                        <div
+                          className={`h-2 rounded-full ${mk.persentase >= 75 ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                          style={{ width: `${mk.persentase}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </div>
+
+          {hasAttendance && (
+            <div
+              className={`mt-4 p-3 border rounded-lg text-xs ${attendanceSafe
+                ? 'bg-emerald-50/60 border-emerald-200/60 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
+                }`}
+            >
+              <strong>Keterangan untuk Orang Tua:</strong>{' '}
+              {attendanceSafe
+                ? 'Kehadiran mahasiswa memenuhi batas minimal kampus (75%).'
+                : 'Kehadiran mahasiswa di bawah batas minimal kampus (75%). Disarankan menghubungi dosen pembimbing akademik.'}
+            </div>
+          )}
         </div>
       </div>
-
+      <DosenChatCard mahasiswa={mahasiswa} dosenPa={dosenPa} />
       {/* Rincian Nilai Semester & Status Tagihan UKT */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Transkrip Nilai Ringkas */}
         <div className="lg:col-span-2 bg-white rounded-xl p-5 border border-slate-200/80 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-semibold text-slate-800">Rincian Nilai Mata Kuliah</h3>
+                <h3 className="font-semibold text-slate-800">Rincian Nilai Mata Kuliah (FR-03, FR-04)</h3>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">Nilai akademik resmi yang diperoleh mahasiswa per semester</p>
             </div>
@@ -350,18 +294,16 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-500">Pilih Semester:</span>
                 <select
-                  value={activeSemester ?? ''}
-                  onChange={(e) => setSelectedSemester(Number(e.target.value))}
+                  value={selectedSemester ?? ''}
+                  onChange={(e) => setPickedSemester(Number(e.target.value))}
                   className="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 cursor-pointer"
                 >
-                  {semesters.map((sem) => {
-                    const ta = nilaiList.find((n) => n.semester === sem)?.tahun_ajaran;
-                    return (
-                      <option key={sem} value={sem}>
-                        Semester {sem} {ta ? `(${ta})` : ''}
-                      </option>
-                    );
-                  })}
+                  {semesters.map((s) => (
+                    <option key={s} value={s}>
+                      Semester {s}
+                      {tahunAjaranOf(s) ? ` (${tahunAjaranOf(s)})` : ''}
+                    </option>
+                  ))}
                 </select>
               </div>
             )}
@@ -382,8 +324,8 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {semesterGrades.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-6 px-4 text-center text-slate-500">
-                      Belum ada nilai tercatat untuk semester ini.
+                    <td colSpan={6} className="py-6 px-3 text-center text-slate-500">
+                      Belum ada nilai tercatat.
                     </td>
                   </tr>
                 )}
@@ -399,7 +341,7 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
                       </span>
                     </td>
                     <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-800">
-                      {(num(n.bobot) * sksOf(n)).toFixed(1)}
+                      {mutuOf(n).toFixed(1)}
                     </td>
                   </tr>
                 ))}
@@ -424,56 +366,55 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
               <h3 className="font-semibold text-slate-800">Status Pembayaran UKT</h3>
             </div>
 
+            <p className="text-xs text-slate-500 mb-4">
+              Konfirmasi status tagihan uang kuliah semester aktif dari bagian keuangan fakultas:
+            </p>
 
-            {latestUkt && latestUktMeta ? (
-              <div className={`p-4 border rounded-xl mb-4 ${latestUktMeta.box}`}>
+            {latestUkt && uktStyle ? (
+              <div className={`p-4 ${uktStyle.box} border rounded-xl mb-4`}>
                 <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold ${latestUktMeta.head}`}>
+                  <span className={`text-xs font-semibold ${uktStyle.head}`}>
                     Semester {latestUkt.semester} ({latestUkt.tahun_ajaran})
                   </span>
-                  <span className={`font-bold text-xs px-2.5 py-0.5 rounded-full ${latestUktMeta.badge}`}>
-                    {latestUktMeta.label}
+                  <span className={`${uktStyle.badge} font-bold text-xs px-2.5 py-0.5 rounded-full`}>
+                    {uktStyle.label}
                   </span>
                 </div>
-                <p className={`text-2xl font-bold mt-2 ${latestUktMeta.amount}`}>
-                  {rupiah(latestUkt.jumlah)}
-                </p>
-                <div className={`mt-2 text-xs space-y-1 ${latestUktMeta.text}`}>
-                  {latestUkt.tanggal_bayar ? (
-                    <p>✓ Tanggal Bayar: <strong>{latestUkt.tanggal_bayar}</strong></p>
+                <p className={`text-2xl font-bold ${uktStyle.amount} mt-2`}>{rupiah(latestUkt.jumlah)}</p>
+                <div className={`mt-2 text-xs ${uktStyle.sub} space-y-1`}>
+                  {latestUkt.status === 'lunas' ? (
+                    <>
+                      <p>Tanggal Bayar: <strong>{latestUkt.tanggal_bayar ?? '-'}</strong></p>
+                      <p>Metode: <strong>{latestUkt.metode_pembayaran ?? '-'}</strong></p>
+                    </>
                   ) : (
-                    <p>Jatuh Tempo: <strong>{latestUkt.jatuh_tempo}</strong></p>
-                  )}
-                  {latestUkt.metode_pembayaran && (
-                    <p>✓ Metode: <strong>{latestUkt.metode_pembayaran}</strong></p>
+                    <p>Jatuh tempo: <strong>{latestUkt.jatuh_tempo}</strong></p>
                   )}
                 </div>
               </div>
             ) : (
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl mb-4 text-xs text-slate-500 text-center">
-                Belum ada tagihan UKT tercatat untuk mahasiswa ini.
-              </div>
+              <p className="text-sm text-slate-500 mb-4">Belum ada tagihan UKT tercatat.</p>
             )}
 
-            {previousUkt.length > 0 && (
+            {uktRiwayat.length > 0 && (
               <div className="text-xs text-slate-600 space-y-2 border-t border-slate-100 pt-3">
-                {previousUkt.map((ukt) => (
-                  <div key={ukt.id} className="flex justify-between">
-                    <span>Riwayat Sem {ukt.semester}:</span>
-                    <span className={`font-semibold ${UKT_STATUS_META[ukt.status].textColor}`}>
-                      {UKT_STATUS_META[ukt.status].label}
-                    </span>
+                {uktRiwayat.map((u) => (
+                  <div key={u.id} className="flex justify-between">
+                    <span>Riwayat Sem {u.semester}:</span>
+                    <span className={`font-semibold ${UKT_STYLE[u.status].head}`}>{UKT_STYLE[u.status].label}</span>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400">
-            {latestUkt?.status === 'lunas'
-              ? '* Tidak ada tunggakan keuangan pada semester berjalan.'
-              : '* Informasi tagihan disinkronkan langsung dari database akademik.'}
-          </div>
+          {uktList.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400">
+              {adaTunggakan
+                ? '* Ada tagihan yang belum lunas. Hubungi bagian keuangan fakultas.'
+                : '* Tidak ada tunggakan keuangan.'}
+            </div>
+          )}
         </div>
       </div>
     </div>
