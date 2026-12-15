@@ -11,6 +11,8 @@ import {
 import type { Mahasiswa, Nilai, Ukt, Jadwal, Kehadiran } from '../../types/sipadu';
 import { MetricCard } from '../common/MetricCard';
 import { IpkTrendChart } from '../charts/IpkTrendChart';
+import ChatDosenPA from './ChatDosenPA';
+
 
 interface OrangTuaDashboardProps {
   mahasiswa: Mahasiswa;
@@ -182,7 +184,14 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
             </div>
           </div>
 
-  
+          {/* Tombol chat dosen PA */}
+          <div className="w-full md:w-auto shrink-0">
+            <ChatDosenPA
+              nim={mahasiswa.nim}
+              nama={mahasiswa.nama}
+              dosenPa={mahasiswa.dosen_pa ?? null}
+            />
+          </div>
         </div>
 
         {/* Notice Bar for Parents */}
