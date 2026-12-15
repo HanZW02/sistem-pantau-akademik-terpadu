@@ -10,6 +10,7 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [showHelp, setShowHelp] = useState(false)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -82,6 +83,9 @@ export default function LoginForm() {
         <Link to="/login/orang-tua" className="btn btn--secondary">
           Masuk sebagai Orang Tua (dengan token)
         </Link>
+        <a href="https://wa.me/6285780214605" target="_blank" rel="noopener noreferrer" className="btn btn--secondary">
+          Bantuan (hubungi admin)
+        </a>
       </div>
     </form>
   )
