@@ -38,10 +38,10 @@ interface AdminDashboardProps {
 }
 
 const ADMIN_TABS: { id: AdminTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'tokens', label: 'Manajemen Token Orang Tua (FR-01)', icon: KeyRound },
-  { id: 'logs', label: 'Log Percobaan Akses (FR-02 / UC-10)', icon: Activity },
-  { id: 'akademik', label: 'Kelola Data Akademik & UKT (FR-10)', icon: Database },
-  { id: 'users', label: 'Kelola Akun Pengguna (FR-11)', icon: Users },
+  { id: 'tokens', label: 'Manajemen Token Orang Tua', icon: KeyRound },
+  { id: 'logs', label: 'Log Percobaan Akses ', icon: Activity },
+  { id: 'akademik', label: 'Kelola Data Akademik & UKT', icon: Database },
+  { id: 'users', label: 'Kelola Akun Pengguna ', icon: Users },
 ];
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -88,7 +88,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 Panel Manajemen & Pengawasan SIPADU
               </h2>
               <p className="text-xs text-slate-300 mt-1">
-                Kelola hak akses token orang tua (FR-01), pemantauan log keamanan (FR-02), data akademik (FR-10), dan akun pengguna (FR-11).
+                Kelola hak akses token orang tua, pemantauan log keamanan, data akademik , dan akun pengguna.
               </p>
             </div>
           </div>
@@ -108,7 +108,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Admin Stats Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
-          title="Token Akses Aktif (FR-01)"
+          title="Token Akses Aktif"
           value={`${activeTokensCount} Token`}
           subtitle={`Dari total ${tokens.length} token diterbitkan`}
           colorTheme="purple"
@@ -129,7 +129,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         />
 
         <MetricCard
-          title="Log Keamanan Akses (FR-02)"
+          title="Log Keamanan Akses"
           value={`${tokenLogs.length} Percobaan`}
           subtitle="Audit log tercatat di pangkalan data"
           colorTheme="amber"
@@ -196,7 +196,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div>
             <div className="mb-3">
               <h3 className="text-base font-bold text-slate-900">
-                Kelola Status Pembayaran UKT (FR-10, ENT-10)
+                Kelola Status Pembayaran UKT
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Perubahan status tagihan langsung tercermin di dashboard mahasiswa dan orang tua.
@@ -339,7 +339,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-4">
           <div>
             <h3 className="text-lg font-bold text-slate-900">
-              Manajemen Akun Pengguna (FR-11, ENT-01)
+              Manajemen Akun Pengguna
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Daftar akun login mahasiswa dan staf administrator fakultas

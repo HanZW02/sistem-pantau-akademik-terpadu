@@ -176,11 +176,11 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
   }, [kehadiranList, jadwalList]);
 
   const tabs: { id: Tab; label: string; icon: typeof Layers }[] = [
-    { id: 'ringkasan', label: 'Ringkasan Terpadu (UC-11)', icon: Layers },
-    { id: 'nilai', label: 'Nilai & Transkrip (FR-04)', icon: BookOpen },
-    { id: 'jadwal', label: 'Jadwal Kuliah (FR-07)', icon: Calendar },
-    { id: 'presensi', label: 'Presensi (UC-08)', icon: CheckCircle2 },
-    { id: 'ukt', label: 'Status UKT (FR-06)', icon: CreditCard },
+    { id: 'ringkasan', label: 'Ringkasan Terpadu', icon: Layers },
+    { id: 'nilai', label: 'Nilai & Transkrip', icon: BookOpen },
+    { id: 'jadwal', label: 'Jadwal Kuliah', icon: Calendar },
+    { id: 'presensi', label: 'Presensi', icon: CheckCircle2 },
+    { id: 'ukt', label: 'Status UKT', icon: CreditCard },
   ];
 
   return (
@@ -229,7 +229,7 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
       {/* 4 Summary Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
-          title="IPK Kumulatif (FR-09)"
+          title="IPK Kumulatif"
           value={fmt(ipk)}
           subtitle={`IPS Semester Terakhir: ${fmt(ipsTerakhir)}`}
           colorTheme="indigo"
@@ -238,7 +238,7 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
         />
 
         <MetricCard
-          title="Total SKS Diambil (FR-05)"
+          title="Total SKS Diambil"
           value={`${totalSksSemua} SKS`}
           subtitle={`Target Kelulusan: ${TARGET_SKS} SKS (${persenSks}%)`}
           colorTheme="blue"
@@ -266,7 +266,7 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
         />
 
         <MetricCard
-          title={`Status UKT Sem ${latestUkt?.semester ?? '—'} (FR-06)`}
+          title={`Status UKT Sem ${latestUkt?.semester ?? '—'} `}
           value={uktStyle?.label ?? 'BELUM ADA DATA'}
           subtitle={latestUkt ? rupiah(latestUkt.jumlah) : 'Belum ada tagihan tercatat'}
           colorTheme="amber"
@@ -315,7 +315,7 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-blue-600" />
-                  <h3 className="font-semibold text-slate-800">Jadwal Kuliah Semester Ini (FR-07)</h3>
+                  <h3 className="font-semibold text-slate-800">Jadwal Kuliah Semester Ini</h3>
                 </div>
                 <button
                   onClick={() => setActiveTab('jadwal')}
@@ -401,7 +401,7 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
         <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Transkrip Nilai Akademik (FR-04)</h3>
+              <h3 className="text-lg font-bold text-slate-900">Transkrip Nilai Akademik</h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Daftar nilai hasil studi resmi yang tercatat di pangkalan data akademik
               </p>
@@ -498,7 +498,7 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
         <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Jadwal Kuliah Mingguan (FR-07)</h3>
+              <h3 className="text-lg font-bold text-slate-900">Jadwal Kuliah Mingguan</h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Tahun Akademik {jadwalList[0]?.tahun_ajaran ?? '—'} • Kampus FST UIN Syarif Hidayatullah Jakarta
               </p>
@@ -560,7 +560,7 @@ export const MahasiswaDashboard: React.FC<MahasiswaDashboardProps> = ({
       {activeTab === 'ukt' && (
         <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-4">
           <div>
-            <h3 className="text-lg font-bold text-slate-900">Riwayat Pembayaran UKT (FR-06)</h3>
+            <h3 className="text-lg font-bold text-slate-900">Riwayat Pembayaran UKT</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Status pelunasan Uang Kuliah Tunggal dari semester awal hingga berjalan
             </p>
