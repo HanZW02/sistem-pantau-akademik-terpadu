@@ -10,7 +10,7 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [showHelp, setShowHelp] = useState(false)
+  // const [showHelp, setShowHelp] = useState(false)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
