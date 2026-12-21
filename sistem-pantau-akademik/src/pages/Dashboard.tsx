@@ -46,7 +46,8 @@ async function fetchTokenData(mhsList: Mahasiswa[]) {
   const logs = ((l.data ?? []) as TokenAccessLog[]).map((x) => ({
     ...x,
     token_preview:
-      x.token_preview ?? `${tokenMap.get(x.token_id)?.token.substring(0, 20) ?? '—'}...`,
+      x.token_preview ??
+      `${(x.token_id != null ? tokenMap.get(x.token_id)?.token.substring(0, 20) : undefined) ?? '—'}...`,
   }));
   return { tokens, logs };
 }
@@ -186,29 +187,27 @@ export const Dashboard: React.FC = () => {
   };
 
   // ---------- Generate token (FR-01) ----------
-  const handleGenerateToken = (mahasiswaId: number): string => {
+  const handleGenerateToken = async (mahasiswaId: number): Promise<string> => {
     const target = mahasiswaList.find((m) => m.id === mahasiswaId) ?? mahasiswaList[0];
     const randomHex =
       Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10);
     const tokenString = `TOKEN-PARENT-${target.nama.split(' ')[0].toUpperCase()}-2026-${randomHex}`;
 
     // Simpan ke database, lalu muat ulang supaya id token sama dengan di database
-    void (async () => {
-      const revoked = await supabase
-        .from('parent_access_tokens')
-        .update({ is_active: false, revoked_at: new Date().toISOString() })
-        .eq('mahasiswa_id', mahasiswaId)
-        .eq('is_active', true);
-      const inserted = await supabase.from('parent_access_tokens').insert({
-        mahasiswa_id: mahasiswaId,
-        created_by: sessionUserId,
-        token: tokenString,
-        is_active: true,
-      });
-      const failure = revoked.error ?? inserted.error;
-      if (failure) setError(`Token gagal disimpan: ${failure.message}`);
-      await reloadTokens();
-    })();
+    const revoked = await supabase
+      .from('parent_access_tokens')
+      .update({ is_active: false, revoked_at: new Date().toISOString() })
+      .eq('mahasiswa_id', mahasiswaId)
+      .eq('is_active', true);
+    const inserted = await supabase.from('parent_access_tokens').insert({
+      mahasiswa_id: mahasiswaId,
+      created_by: sessionUserId,
+      token: tokenString,
+      is_active: true,
+    });
+    const failure = revoked.error ?? inserted.error;
+    if (failure) setError(`Token gagal disimpan: ${failure.message}`);
+    await reloadTokens();
 
     return tokenString;
   };
