@@ -40,7 +40,7 @@ interface AdminDashboardProps {
 const ADMIN_TABS: { id: AdminTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'tokens', label: 'Manajemen Token Orang Tua', icon: KeyRound },
   { id: 'logs', label: 'Log Percobaan Akses ', icon: Activity },
-  { id: 'akademik', label: 'Kelola Data Akademik & UKT', icon: Database },
+  { id: 'akademik', label: 'Data Akademik', icon: Database },
   { id: 'users', label: 'Kelola Akun Pengguna ', icon: Users },
 ];
 
@@ -53,7 +53,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   userList,
   onGenerateToken,
   onRevokeToken,
-  onUpdateUktStatus,
   onSwitchToParentView,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTabId>('tokens');
@@ -193,80 +192,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Tab 3: Academic & UKT Management (FR-10 — akan di-upgrade jadi CRUD penuh di Fase 2) */}
       {activeTab === 'akademik' && (
         <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-8">
-          <div>
-            <div className="mb-3">
-              <h3 className="text-base font-bold text-slate-900">
-                Kelola Status Pembayaran UKT
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Perubahan status tagihan langsung tercermin di dashboard mahasiswa dan orang tua.
-              </p>
-            </div>
-
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 uppercase font-semibold border-b border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4">Mahasiswa</th>
-                    <th className="py-3 px-4">Semester</th>
-                    <th className="py-3 px-4">Nominal</th>
-                    <th className="py-3 px-4">Jatuh Tempo</th>
-                    <th className="py-3 px-4 text-center">Status Pembayaran</th>
-                    <th className="py-3 px-4 text-center">Ubah Status Cepat</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {uktList.map((item) => {
-                    const mhs = mahasiswaList.find((m) => m.id === item.mahasiswa_id);
-                    const statusBadge =
-                      item.status === 'lunas'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : item.status === 'cicilan'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-rose-100 text-rose-800';
-
-                    return (
-                      <tr key={item.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-4">
-                          <span className="font-bold text-slate-900 block">
-                            {mhs?.nama ?? `Mahasiswa #${item.mahasiswa_id}`}
-                          </span>
-                          <span className="text-[11px] text-slate-500 font-mono">
-                            NIM: {mhs?.nim ?? '—'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 font-medium">
-                          Semester {item.semester} ({item.tahun_ajaran})
-                        </td>
-                        <td className="py-3 px-4 font-mono font-semibold">
-                          Rp {item.jumlah.toLocaleString('id-ID')}
-                        </td>
-                        <td className="py-3 px-4 text-slate-500">{item.jatuh_tempo}</td>
-                        <td className="py-3 px-4 text-center">
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full font-bold text-[11px] uppercase ${statusBadge}`}
-                          >
-                            {item.status.replace('_', ' ')}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <select
-                            value={item.status}
-                            onChange={(e) => onUpdateUktStatus(item.id, e.target.value as Ukt['status'])}
-                            className="text-xs bg-slate-50 border border-slate-200 rounded-md px-2 py-1 font-semibold text-slate-700 cursor-pointer"
-                          >
-                            <option value="lunas">Lunas</option>
-                            <option value="cicilan">Cicilan</option>
-                            <option value="belum_bayar">Belum Bayar</option>
-                          </select>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+        
 
           <div className="pt-4 border-t border-slate-100">
             <div className="flex items-center justify-between mb-3">
@@ -274,7 +200,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-purple-600" />
                   <h3 className="text-base font-bold text-slate-900">
-                    Ringkasan Data Nilai Akademik (ENT-08)
+                    Ringkasan Data Nilai Akademik
                   </h3>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">

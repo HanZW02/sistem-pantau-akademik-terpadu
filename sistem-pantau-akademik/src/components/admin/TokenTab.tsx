@@ -156,7 +156,7 @@ export const TokenTab: React.FC<TokenTabProps> = ({
       {/* Header & Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-slate-900">Daftar Token Akses Orang Tua (ENT-11)</h3>
+          <h3 className="text-lg font-bold text-slate-900">Daftar Token Akses Orang Tua</h3>
           <p className="text-xs text-slate-500 mt-0.5">
             Token unik bersifat read-only bagi orang tua tanpa akun. Token asli hanya tampil satu kali saat diterbitkan (SD-03a).
           </p>
@@ -220,7 +220,7 @@ export const TokenTab: React.FC<TokenTabProps> = ({
               <th className="py-3 px-4 text-center">Status</th>
               <th className="py-3 px-4">Dibuat Pada</th>
               <th className="py-3 px-4">Terakhir Digunakan</th>
-              <th className="py-3 px-4 text-center">Aksi (FR-01)</th>
+              <th className="py-3 px-4 text-center">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -339,7 +339,7 @@ export const TokenTab: React.FC<TokenTabProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Pilih Mahasiswa Target (ENT-06):
+                Pilih Mahasiswa:
               </label>
               <SearchableSelect
                 options={mahasiswaOptions}
@@ -360,7 +360,7 @@ export const TokenTab: React.FC<TokenTabProps> = ({
               <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>
-                  Mahasiswa ini sudah memiliki <strong>token aktif</strong>. Menerbitkan token baru akan <strong>otomatis mencabut token lama</strong> (SD-03a).
+                  Mahasiswa ini sudah memiliki <strong>token aktif</strong>. Menerbitkan token baru akan <strong>otomatis mencabut token lama</strong>.
                 </span>
               </div>
             )}

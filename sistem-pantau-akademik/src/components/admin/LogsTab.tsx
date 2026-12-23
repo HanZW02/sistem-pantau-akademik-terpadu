@@ -61,7 +61,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ tokenLogs }) => {
     <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-slate-900">Log Percobaan Akses Token (ENT-12)</h3>
+          <h3 className="text-lg font-bold text-slate-900">Log Percobaan Akses Token</h3>
           <p className="text-xs text-slate-500 mt-0.5">
             Audit riwayat verifikasi token orang tua untuk mendeteksi percobaan tebakan masif per IP (FR-02 / UC-10).
           </p>
