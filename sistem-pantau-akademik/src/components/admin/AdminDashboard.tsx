@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Activity,
-  BookOpen,
   CreditCard,
   Database,
   KeyRound,
@@ -21,6 +20,7 @@ import { formatTimestamp } from '../../services/sipaduService';
 import { MetricCard } from '../common/MetricCard';
 import { TokenTab } from './TokenTab';
 import { LogsTab } from './LogsTab';
+import { AcademicSummaryTab } from './AcademicSummaryTab';
 
 type AdminTabId = 'tokens' | 'logs' | 'akademik' | 'users';
 
@@ -191,73 +191,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Tab 3: Academic & UKT Management (FR-10 — akan di-upgrade jadi CRUD penuh di Fase 2) */}
       {activeTab === 'akademik' && (
-        <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-8">
-        
-
-          <div className="pt-4 border-t border-slate-100">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-purple-600" />
-                  <h3 className="text-base font-bold text-slate-900">
-                    Ringkasan Data Nilai Akademik
-                  </h3>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Rekapan nilai mahasiswa yang tersimpan di pangkalan data
-                </p>
-              </div>
-              <span className="text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-3 py-1 rounded-full">
-                Total {nilaiList.length} Nilai Tercatat
-              </span>
-            </div>
-
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 uppercase font-semibold border-b border-slate-200">
-                  <tr>
-                    <th className="py-2.5 px-3">Mahasiswa</th>
-                    <th className="py-2.5 px-3">Mata Kuliah</th>
-                    <th className="py-2.5 px-3 text-center">Semester</th>
-                    <th className="py-2.5 px-3 text-center">Tugas / UTS / UAS</th>
-                    <th className="py-2.5 px-3 text-center">Nilai Akhir</th>
-                    <th className="py-2.5 px-3 text-center">Bobot</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {nilaiList.map((item) => {
-                    const mhs = mahasiswaList.find((m) => m.id === item.mahasiswa_id);
-                    return (
-                      <tr key={item.id} className="hover:bg-slate-50/70">
-                        <td className="py-2.5 px-3">
-                          <div className="font-semibold text-slate-900">
-                            {mhs?.nama ?? `Mhs #${item.mahasiswa_id}`}
-                          </div>
-                          <div className="text-[11px] font-mono text-slate-500">{mhs?.nim ?? '—'}</div>
-                        </td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-900">
-                          {item.mata_kuliah?.nama_mk ?? `MK #${item.mata_kuliah_id}`}
-                        </td>
-                        <td className="py-2.5 px-3 text-center">Sem {item.semester}</td>
-                        <td className="py-2.5 px-3 text-center font-mono text-slate-600">
-                          {item.nilai_tugas} / {item.nilai_uts} / {item.nilai_uas}
-                        </td>
-                        <td className="py-2.5 px-3 text-center">
-                          <span className="font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">
-                            {item.nilai_akhir}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-center font-mono">
-                          {item.bobot.toFixed(2)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        <AcademicSummaryTab mahasiswaList={mahasiswaList} nilaiList={nilaiList} />
       )}
 
       {/* Tab 4: User Management (FR-11 — akan di-upgrade jadi CRUD penuh di Fase 2) */}
