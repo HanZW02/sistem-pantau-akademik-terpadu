@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -7,25 +7,30 @@ import {
   ChevronDown,
   ChevronRight,
   RotateCcw,
-} from 'lucide-react';
-import type { Mahasiswa, Nilai } from '../../types/sipadu';
-import { SearchableSelect, type SearchableOption } from '../common/SearchableSelect';
+  Upload,
+} from "lucide-react";
+import type { Mahasiswa, Nilai } from "../../types/sipadu";
+import {
+  SearchableSelect,
+  type SearchableOption,
+} from "../common/SearchableSelect";
 
 interface AcademicSummaryTabProps {
   mahasiswaList: Mahasiswa[];
   nilaiList: Nilai[];
+  onImportCsv?: () => void;
 }
 
-type SortDirection = 'asc' | 'desc';
-type SummarySortKey = 'nama' | 'totalMk' | 'totalSks' | 'ipk' | 'avgScore';
+type SortDirection = "asc" | "desc";
+type SummarySortKey = "nama" | "totalMk" | "totalSks" | "ipk" | "avgScore";
 type DetailSortKey =
-  | 'mata_kuliah'
-  | 'semester'
-  | 'sks'
-  | 'nilai_tugas'
-  | 'nilai_uts'
-  | 'nilai_uas'
-  | 'bobot';
+  | "mata_kuliah"
+  | "semester"
+  | "sks"
+  | "nilai_tugas"
+  | "nilai_uts"
+  | "nilai_uas"
+  | "bobot";
 
 interface StudentAcademicSummary {
   mahasiswa: Mahasiswa;
@@ -60,32 +65,35 @@ function computeGpaAndSks(grades: Nilai[]): { gpa: number; totalSks: number } {
 
 function getGradeBadgeClass(grade: string): string {
   const normalized = grade.trim().toUpperCase();
-  if (normalized === 'A' || normalized === 'A-') return 'bg-emerald-100 text-emerald-800';
-  if (normalized === 'B+' || normalized === 'B' || normalized === 'B-') {
-    return 'bg-blue-100 text-blue-800';
+  if (normalized === "A" || normalized === "A-")
+    return "bg-emerald-100 text-emerald-800";
+  if (normalized === "B+" || normalized === "B" || normalized === "B-") {
+    return "bg-blue-100 text-blue-800";
   }
-  if (normalized === 'C+' || normalized === 'C') return 'bg-amber-100 text-amber-800';
-  if (normalized === 'D' || normalized === 'E') return 'bg-rose-100 text-rose-800';
-  return 'bg-slate-100 text-slate-700';
+  if (normalized === "C+" || normalized === "C")
+    return "bg-amber-100 text-amber-800";
+  if (normalized === "D" || normalized === "E")
+    return "bg-rose-100 text-rose-800";
+  return "bg-slate-100 text-slate-700";
 }
 
 function getIpkBadgeClass(ipk: number, hasGrades: boolean): string {
-  if (!hasGrades) return 'bg-slate-100 text-slate-500';
-  if (ipk >= 3.5) return 'bg-emerald-100 text-emerald-800';
-  if (ipk >= 3.0) return 'bg-blue-100 text-blue-800';
-  if (ipk >= 2.5) return 'bg-amber-100 text-amber-800';
-  return 'bg-rose-100 text-rose-800';
+  if (!hasGrades) return "bg-slate-100 text-slate-500";
+  if (ipk >= 3.5) return "bg-emerald-100 text-emerald-800";
+  if (ipk >= 3.0) return "bg-blue-100 text-blue-800";
+  if (ipk >= 2.5) return "bg-amber-100 text-amber-800";
+  return "bg-rose-100 text-rose-800";
 }
 
 function getIpkSelectTone(
   ipk: number,
-  hasGrades: boolean
-): NonNullable<SearchableOption['badge']>['tone'] {
-  if (!hasGrades) return 'slate';
-  if (ipk >= 3.5) return 'emerald';
-  if (ipk >= 2.75) return 'slate';
-  if (ipk >= 2.25) return 'amber';
-  return 'rose';
+  hasGrades: boolean,
+): NonNullable<SearchableOption["badge"]>["tone"] {
+  if (!hasGrades) return "slate";
+  if (ipk >= 3.5) return "emerald";
+  if (ipk >= 2.75) return "slate";
+  if (ipk >= 2.25) return "amber";
+  return "rose";
 }
 
 // ---------- Komponen kecil header sortable ----------
@@ -94,7 +102,7 @@ interface SortHeaderProps {
   label: string;
   active: boolean;
   direction: SortDirection;
-  align?: 'left' | 'center';
+  align?: "left" | "center";
   onClick: () => void;
 }
 
@@ -102,19 +110,19 @@ const SortHeader: React.FC<SortHeaderProps> = ({
   label,
   active,
   direction,
-  align = 'left',
+  align = "left",
   onClick,
 }) => (
   <button
     type="button"
     onClick={onClick}
     className={`inline-flex items-center gap-1 uppercase font-semibold transition-colors cursor-pointer select-none ${
-      align === 'center' ? 'justify-center mx-auto' : 'justify-start'
-    } ${active ? 'text-purple-700' : 'text-slate-600 hover:text-slate-900'}`}
+      align === "center" ? "justify-center mx-auto" : "justify-start"
+    } ${active ? "text-purple-700" : "text-slate-600 hover:text-slate-900"}`}
   >
     <span>{label}</span>
     {active ? (
-      direction === 'asc' ? (
+      direction === "asc" ? (
         <ArrowUp className="w-3 h-3 text-purple-600" />
       ) : (
         <ArrowDown className="w-3 h-3 text-purple-600" />
@@ -130,21 +138,28 @@ const SortHeader: React.FC<SortHeaderProps> = ({
 export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
   mahasiswaList,
   nilaiList,
+  onImportCsv,
 }) => {
   const [selectedMhsId, setSelectedMhsId] = useState<number | null>(null);
   const [expandedMhsId, setExpandedMhsId] = useState<number | null>(null);
 
   // Sorting Level 1 (per mahasiswa)
-  const [summarySort, setSummarySort] = useState<{ key: SummarySortKey; dir: SortDirection }>({
-    key: 'nama',
-    dir: 'asc',
+  const [summarySort, setSummarySort] = useState<{
+    key: SummarySortKey;
+    dir: SortDirection;
+  }>({
+    key: "nama",
+    dir: "asc",
   });
 
   // Sorting & filter semester Level 2 (rincian mata kuliah)
-  const [semesterFilter, setSemesterFilter] = useState<number | 'all'>('all');
-  const [detailSort, setDetailSort] = useState<{ key: DetailSortKey; dir: SortDirection }>({
-    key: 'semester',
-    dir: 'asc',
+  const [semesterFilter, setSemesterFilter] = useState<number | "all">("all");
+  const [detailSort, setDetailSort] = useState<{
+    key: DetailSortKey;
+    dir: SortDirection;
+  }>({
+    key: "semester",
+    dir: "asc",
   });
 
   // Agregasi 1 baris per mahasiswa
@@ -164,10 +179,21 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
       const { gpa, totalSks } = computeGpaAndSks(grades);
       const avgScore =
         grades.length > 0
-          ? grades.reduce((acc, g) => acc + g.nilai_angka, 0) / grades.length
+          ? grades.reduce((acc, g) => {
+              const score =
+                typeof g.nilai_angka === "number" &&
+                !Number.isNaN(g.nilai_angka)
+                  ? g.nilai_angka
+                  : Number(g.nilai_tugas ?? 0) * 0.3 +
+                    Number(g.nilai_uts ?? 0) * 0.3 +
+                    Number(g.nilai_uas ?? 0) * 0.4;
+              return acc + score;
+            }, 0) / grades.length
           : 0;
       const passedCount = grades.filter((g) => g.status_lulus).length;
-      const semesters = Array.from(new Set(grades.map((g) => g.semester))).sort((a, b) => a - b);
+      const semesters = Array.from(new Set(grades.map((g) => g.semester))).sort(
+        (a, b) => a - b,
+      );
 
       return {
         mahasiswa: mhs,
@@ -191,11 +217,11 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
         sublabel: `NIM: ${s.mahasiswa.nim} • ${s.totalMk} MK • ${s.totalSks} SKS`,
         searchText: `${s.mahasiswa.nim} ${s.mahasiswa.nama} ${s.mahasiswa.angkatan}`,
         badge: {
-          text: s.totalMk > 0 ? `IPK ${s.ipk.toFixed(2)}` : 'Belum Ada Nilai',
+          text: s.totalMk > 0 ? `IPK ${s.ipk.toFixed(2)}` : "Belum Ada Nilai",
           tone: getIpkSelectTone(s.ipk, s.totalMk > 0),
         },
       })),
-    [summaries]
+    [summaries],
   );
 
   // Filter & sort tabel ringkasan mahasiswa
@@ -208,23 +234,23 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
     const sorted = [...base].sort((a, b) => {
       let cmp = 0;
       switch (summarySort.key) {
-        case 'nama':
-          cmp = a.mahasiswa.nama.localeCompare(b.mahasiswa.nama, 'id');
+        case "nama":
+          cmp = a.mahasiswa.nama.localeCompare(b.mahasiswa.nama, "id");
           break;
-        case 'totalMk':
+        case "totalMk":
           cmp = a.totalMk - b.totalMk;
           break;
-        case 'totalSks':
+        case "totalSks":
           cmp = a.totalSks - b.totalSks;
           break;
-        case 'ipk':
+        case "ipk":
           cmp = a.ipk - b.ipk;
           break;
-        case 'avgScore':
+        case "avgScore":
           cmp = a.avgScore - b.avgScore;
           break;
       }
-      return summarySort.dir === 'asc' ? cmp : -cmp;
+      return summarySort.dir === "asc" ? cmp : -cmp;
     });
 
     return sorted;
@@ -233,16 +259,19 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
   const toggleSummarySort = (key: SummarySortKey) => {
     setSummarySort((prev) =>
       prev.key === key
-        ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
-        : { key, dir: key === 'nama' ? 'asc' : 'desc' }
+        ? { key, dir: prev.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "nama" ? "asc" : "desc" },
     );
   };
 
   const toggleDetailSort = (key: DetailSortKey) => {
     setDetailSort((prev) =>
       prev.key === key
-        ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
-        : { key, dir: key === 'mata_kuliah' || key === 'semester' ? 'asc' : 'desc' }
+        ? { key, dir: prev.dir === "asc" ? "desc" : "asc" }
+        : {
+            key,
+            dir: key === "mata_kuliah" || key === "semester" ? "asc" : "desc",
+          },
     );
   };
 
@@ -250,47 +279,52 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
     const id = val === null ? null : Number(val);
     setSelectedMhsId(id);
     setExpandedMhsId(id);
-    setSemesterFilter('all');
+    setSemesterFilter("all");
   };
 
   const handleToggleExpand = (mhsId: number) => {
     setExpandedMhsId((prev) => {
       if (prev === mhsId) return null;
-      setSemesterFilter('all');
+      setSemesterFilter("all");
       return mhsId;
     });
   };
 
   const getFilteredAndSortedGrades = (grades: Nilai[]): Nilai[] => {
     const filtered =
-      semesterFilter === 'all' ? grades : grades.filter((g) => g.semester === semesterFilter);
+      semesterFilter === "all"
+        ? grades
+        : grades.filter((g) => g.semester === semesterFilter);
 
     return [...filtered].sort((a, b) => {
       let cmp = 0;
       switch (detailSort.key) {
-        case 'mata_kuliah':
-          cmp = (a.mata_kuliah?.nama_mk ?? '').localeCompare(b.mata_kuliah?.nama_mk ?? '', 'id');
+        case "mata_kuliah":
+          cmp = (a.mata_kuliah?.nama_mk ?? "").localeCompare(
+            b.mata_kuliah?.nama_mk ?? "",
+            "id",
+          );
           break;
-        case 'semester':
+        case "semester":
           cmp = a.semester - b.semester;
           break;
-        case 'sks':
+        case "sks":
           cmp = (a.mata_kuliah?.sks ?? 0) - (b.mata_kuliah?.sks ?? 0);
           break;
-        case 'nilai_tugas':
+        case "nilai_tugas":
           cmp = a.nilai_tugas - b.nilai_tugas;
           break;
-        case 'nilai_uts':
+        case "nilai_uts":
           cmp = a.nilai_uts - b.nilai_uts;
           break;
-        case 'nilai_uas':
+        case "nilai_uas":
           cmp = a.nilai_uas - b.nilai_uas;
           break;
-        case 'bobot':
+        case "bobot":
           cmp = a.bobot - b.bobot;
           break;
       }
-      return detailSort.dir === 'asc' ? cmp : -cmp;
+      return detailSort.dir === "asc" ? cmp : -cmp;
     });
   };
 
@@ -306,7 +340,8 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
             </h3>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Klik baris mahasiswa untuk membuka rincian nilai per mata kuliah, atau pilih langsung melalui pencarian.
+            Klik baris mahasiswa untuk membuka rincian nilai per mata kuliah,
+            atau pilih langsung melalui pencarian.
           </p>
         </div>
 
@@ -317,6 +352,16 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
           <span className="text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200 px-3 py-1 rounded-full">
             Total {nilaiList.length} Nilai
           </span>
+          {onImportCsv && (
+            <button
+              type="button"
+              onClick={onImportCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white transition-colors cursor-pointer"
+            >
+              <Upload className="w-3 h-3" />
+              Import Nilai CSV
+            </button>
+          )}
         </div>
       </div>
 
@@ -354,45 +399,45 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
               <th className="py-3 px-3">
                 <SortHeader
                   label="Mahasiswa"
-                  active={summarySort.key === 'nama'}
+                  active={summarySort.key === "nama"}
                   direction={summarySort.dir}
-                  onClick={() => toggleSummarySort('nama')}
+                  onClick={() => toggleSummarySort("nama")}
                 />
               </th>
               <th className="py-3 px-3 text-center">
                 <SortHeader
                   label="Jumlah MK"
                   align="center"
-                  active={summarySort.key === 'totalMk'}
+                  active={summarySort.key === "totalMk"}
                   direction={summarySort.dir}
-                  onClick={() => toggleSummarySort('totalMk')}
+                  onClick={() => toggleSummarySort("totalMk")}
                 />
               </th>
               <th className="py-3 px-3 text-center">
                 <SortHeader
                   label="Total SKS"
                   align="center"
-                  active={summarySort.key === 'totalSks'}
+                  active={summarySort.key === "totalSks"}
                   direction={summarySort.dir}
-                  onClick={() => toggleSummarySort('totalSks')}
+                  onClick={() => toggleSummarySort("totalSks")}
                 />
               </th>
               <th className="py-3 px-3 text-center">
                 <SortHeader
                   label="Rata-rata"
                   align="center"
-                  active={summarySort.key === 'avgScore'}
+                  active={summarySort.key === "avgScore"}
                   direction={summarySort.dir}
-                  onClick={() => toggleSummarySort('avgScore')}
+                  onClick={() => toggleSummarySort("avgScore")}
                 />
               </th>
               <th className="py-3 px-3 text-center">
                 <SortHeader
                   label="IPK"
                   align="center"
-                  active={summarySort.key === 'ipk'}
+                  active={summarySort.key === "ipk"}
                   direction={summarySort.dir}
-                  onClick={() => toggleSummarySort('ipk')}
+                  onClick={() => toggleSummarySort("ipk")}
                 />
               </th>
               <th className="py-3 px-4 text-center uppercase font-semibold text-slate-600">
@@ -411,8 +456,12 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
             ) : (
               visibleSummaries.map((row) => {
                 const isExpanded = expandedMhsId === row.mahasiswa.id;
-                const detailGrades = isExpanded ? getFilteredAndSortedGrades(row.grades) : [];
-                const activePeriodStats = isExpanded ? computeGpaAndSks(detailGrades) : null;
+                const detailGrades = isExpanded
+                  ? getFilteredAndSortedGrades(row.grades)
+                  : [];
+                const activePeriodStats = isExpanded
+                  ? computeGpaAndSks(detailGrades)
+                  : null;
 
                 return (
                   <React.Fragment key={row.mahasiswa.id}>
@@ -420,7 +469,7 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
                     <tr
                       onClick={() => handleToggleExpand(row.mahasiswa.id)}
                       className={`transition-colors cursor-pointer ${
-                        isExpanded ? 'bg-purple-50/60' : 'hover:bg-slate-50/80'
+                        isExpanded ? "bg-purple-50/60" : "hover:bg-slate-50/80"
                       }`}
                     >
                       <td className="py-3 pl-4 pr-2 text-slate-400">
@@ -431,9 +480,12 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
                         )}
                       </td>
                       <td className="py-3 px-3">
-                        <div className="font-bold text-slate-900">{row.mahasiswa.nama}</div>
+                        <div className="font-bold text-slate-900">
+                          {row.mahasiswa.nama}
+                        </div>
                         <div className="text-[11px] font-mono text-slate-500">
-                          NIM: {row.mahasiswa.nim} • Angkatan {row.mahasiswa.angkatan}
+                          NIM: {row.mahasiswa.nim} • Angkatan{" "}
+                          {row.mahasiswa.angkatan}
                         </div>
                       </td>
                       <td className="py-3 px-3 text-center font-mono font-semibold text-slate-800">
@@ -443,21 +495,23 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
                         {row.totalSks} SKS
                       </td>
                       <td className="py-3 px-3 text-center font-mono text-slate-700">
-                        {row.totalMk > 0 ? row.avgScore.toFixed(1) : '—'}
+                        {row.totalMk > 0 ? row.avgScore.toFixed(1) : "—"}
                       </td>
                       <td className="py-3 px-3 text-center">
                         <span
                           className={`inline-block font-mono font-bold px-2.5 py-0.5 rounded-full text-[11px] ${getIpkBadgeClass(
                             row.ipk,
-                            row.totalMk > 0
+                            row.totalMk > 0,
                           )}`}
                         >
-                          {row.totalMk > 0 ? row.ipk.toFixed(2) : '—'}
+                          {row.totalMk > 0 ? row.ipk.toFixed(2) : "—"}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-center">
                         {row.totalMk === 0 ? (
-                          <span className="text-slate-400">Belum ada nilai</span>
+                          <span className="text-slate-400">
+                            Belum ada nilai
+                          </span>
                         ) : (
                           <span className="font-semibold text-slate-700">
                             {row.passedCount} / {row.totalMk} Lulus
@@ -479,11 +533,11 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => setSemesterFilter('all')}
+                                  onClick={() => setSemesterFilter("all")}
                                   className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                                    semesterFilter === 'all'
-                                      ? 'bg-purple-600 text-white'
-                                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                    semesterFilter === "all"
+                                      ? "bg-purple-600 text-white"
+                                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                   }`}
                                 >
                                   Semua ({row.grades.length})
@@ -495,8 +549,8 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
                                     onClick={() => setSemesterFilter(sem)}
                                     className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                                       semesterFilter === sem
-                                        ? 'bg-purple-600 text-white'
-                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                        ? "bg-purple-600 text-white"
+                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                     }`}
                                   >
                                     Sem {sem}
@@ -507,22 +561,22 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
                               {activePeriodStats && detailGrades.length > 0 && (
                                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
                                   <span className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 font-semibold">
-                                    {semesterFilter === 'all'
-                                      ? 'IPK Kumulatif'
+                                    {semesterFilter === "all"
+                                      ? "IPK Kumulatif"
                                       : `IPS Sem ${semesterFilter}`}
-                                    :{' '}
+                                    :{" "}
                                     <span className="font-mono font-bold">
                                       {activePeriodStats.gpa.toFixed(2)}
                                     </span>
                                   </span>
                                   <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">
-                                    SKS:{' '}
+                                    SKS:{" "}
                                     <span className="font-mono font-bold">
                                       {activePeriodStats.totalSks}
                                     </span>
                                   </span>
                                   <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">
-                                    MK:{' '}
+                                    MK:{" "}
                                     <span className="font-mono font-bold">
                                       {detailGrades.length}
                                     </span>
@@ -544,73 +598,99 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
                                       <th className="py-2.5 px-3">
                                         <SortHeader
                                           label="Mata Kuliah"
-                                          active={detailSort.key === 'mata_kuliah'}
+                                          active={
+                                            detailSort.key === "mata_kuliah"
+                                          }
                                           direction={detailSort.dir}
-                                          onClick={() => toggleDetailSort('mata_kuliah')}
+                                          onClick={() =>
+                                            toggleDetailSort("mata_kuliah")
+                                          }
                                         />
                                       </th>
                                       <th className="py-2.5 px-3 text-center">
                                         <SortHeader
                                           label="Sem"
                                           align="center"
-                                          active={detailSort.key === 'semester'}
+                                          active={detailSort.key === "semester"}
                                           direction={detailSort.dir}
-                                          onClick={() => toggleDetailSort('semester')}
+                                          onClick={() =>
+                                            toggleDetailSort("semester")
+                                          }
                                         />
                                       </th>
                                       <th className="py-2.5 px-3 text-center">
                                         <SortHeader
                                           label="SKS"
                                           align="center"
-                                          active={detailSort.key === 'sks'}
+                                          active={detailSort.key === "sks"}
                                           direction={detailSort.dir}
-                                          onClick={() => toggleDetailSort('sks')}
+                                          onClick={() =>
+                                            toggleDetailSort("sks")
+                                          }
                                         />
                                       </th>
                                       <th className="py-2.5 px-3 text-center">
                                         <SortHeader
                                           label="Tugas"
                                           align="center"
-                                          active={detailSort.key === 'nilai_tugas'}
+                                          active={
+                                            detailSort.key === "nilai_tugas"
+                                          }
                                           direction={detailSort.dir}
-                                          onClick={() => toggleDetailSort('nilai_tugas')}
+                                          onClick={() =>
+                                            toggleDetailSort("nilai_tugas")
+                                          }
                                         />
                                       </th>
                                       <th className="py-2.5 px-3 text-center">
                                         <SortHeader
                                           label="UTS"
                                           align="center"
-                                          active={detailSort.key === 'nilai_uts'}
+                                          active={
+                                            detailSort.key === "nilai_uts"
+                                          }
                                           direction={detailSort.dir}
-                                          onClick={() => toggleDetailSort('nilai_uts')}
+                                          onClick={() =>
+                                            toggleDetailSort("nilai_uts")
+                                          }
                                         />
                                       </th>
                                       <th className="py-2.5 px-3 text-center">
                                         <SortHeader
                                           label="UAS"
                                           align="center"
-                                          active={detailSort.key === 'nilai_uas'}
+                                          active={
+                                            detailSort.key === "nilai_uas"
+                                          }
                                           direction={detailSort.dir}
-                                          onClick={() => toggleDetailSort('nilai_uas')}
+                                          onClick={() =>
+                                            toggleDetailSort("nilai_uas")
+                                          }
                                         />
                                       </th>
                                       <th className="py-2.5 px-3 text-center">
                                         <SortHeader
                                           label="Nilai / Bobot"
                                           align="center"
-                                          active={detailSort.key === 'bobot'}
+                                          active={detailSort.key === "bobot"}
                                           direction={detailSort.dir}
-                                          onClick={() => toggleDetailSort('bobot')}
+                                          onClick={() =>
+                                            toggleDetailSort("bobot")
+                                          }
                                         />
                                       </th>
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-slate-100 text-slate-700">
                                     {detailGrades.map((item) => (
-                                      <tr key={item.id} className="hover:bg-slate-50/70">
+                                      <tr
+                                        key={item.id}
+                                        className="hover:bg-slate-50/70"
+                                      >
                                         <td className="py-2.5 px-3">
                                           <div className="font-semibold text-slate-900">
-                                            {item.mata_kuliah?.nama_mk ?? `MK #${item.mata_kuliah_id}`}
+                                            {item.mata_kuliah?.nama_mk ??
+                                              `MK #${item.mata_kuliah_id}`}
                                           </div>
                                           {item.mata_kuliah?.kode_mk && (
                                             <div className="text-[11px] font-mono text-slate-400">
@@ -622,7 +702,7 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
                                           Sem {item.semester}
                                         </td>
                                         <td className="py-2.5 px-3 text-center font-mono text-slate-700">
-                                          {item.mata_kuliah?.sks ?? '—'}
+                                          {item.mata_kuliah?.sks ?? "—"}
                                         </td>
                                         <td className="py-2.5 px-3 text-center font-mono text-slate-600">
                                           {item.nilai_tugas}
@@ -637,7 +717,7 @@ export const AcademicSummaryTab: React.FC<AcademicSummaryTabProps> = ({
                                           <div className="inline-flex items-center gap-1.5">
                                             <span
                                               className={`font-bold px-2 py-0.5 rounded-md ${getGradeBadgeClass(
-                                                item.nilai_akhir
+                                                item.nilai_akhir,
                                               )}`}
                                             >
                                               {item.nilai_akhir}

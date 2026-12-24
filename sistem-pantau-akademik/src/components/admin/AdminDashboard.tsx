@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   Activity,
   CreditCard,
   Database,
+  FileSpreadsheet,
   KeyRound,
   Plus,
   ShieldCheck,
+  Upload,
   Users,
-} from 'lucide-react';
+} from "lucide-react";
 import type {
   Mahasiswa,
   Nilai,
@@ -15,14 +17,16 @@ import type {
   TokenAccessLog,
   Ukt,
   User,
-} from '../../types/sipadu';
-import { formatTimestamp } from '../../services/sipaduService';
-import { MetricCard } from '../common/MetricCard';
-import { TokenTab } from './TokenTab';
-import { LogsTab } from './LogsTab';
-import { AcademicSummaryTab } from './AcademicSummaryTab';
+} from "../../types/sipadu";
+import { formatTimestamp } from "../../services/sipaduService";
+import type { CsvEntityType } from "../../services/csvImportService";
+import { MetricCard } from "../common/MetricCard";
+import { TokenTab } from "./TokenTab";
+import { LogsTab } from "./LogsTab";
+import { AcademicSummaryTab } from "./AcademicSummaryTab";
+import { CsvImportTab } from "./CsvImportTab";
 
-type AdminTabId = 'tokens' | 'logs' | 'akademik' | 'users';
+type AdminTabId = "tokens" | "logs" | "akademik" | "users" | "import";
 
 interface AdminDashboardProps {
   mahasiswaList: Mahasiswa[];
@@ -33,15 +37,21 @@ interface AdminDashboardProps {
   userList: User[];
   onGenerateToken: (mahasiswaId: number) => Promise<string>;
   onRevokeToken: (tokenId: number) => Promise<void>;
-  onUpdateUktStatus: (uktId: number, newStatus: Ukt['status']) => Promise<void>;
+  onUpdateUktStatus: (uktId: number, newStatus: Ukt["status"]) => Promise<void>;
   onSwitchToParentView: (mahasiswa: Mahasiswa) => void;
+  onDataImported?: () => Promise<void> | void;
 }
 
-const ADMIN_TABS: { id: AdminTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'tokens', label: 'Manajemen Token Orang Tua', icon: KeyRound },
-  { id: 'logs', label: 'Log Percobaan Akses ', icon: Activity },
-  { id: 'akademik', label: 'Data Akademik', icon: Database },
-  { id: 'users', label: 'Kelola Akun Pengguna ', icon: Users },
+const ADMIN_TABS: {
+  id: AdminTabId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: "tokens", label: "Manajemen Token Orang Tua", icon: KeyRound },
+  { id: "logs", label: "Log Percobaan Akses", icon: Activity },
+  { id: "akademik", label: "Data Akademik", icon: Database },
+  { id: "users", label: "Kelola Akun Pengguna", icon: Users },
+  { id: "import", label: "Import Data (CSV)", icon: FileSpreadsheet },
 ];
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -54,20 +64,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onGenerateToken,
   onRevokeToken,
   onSwitchToParentView,
+  onDataImported,
 }) => {
-  const [activeTab, setActiveTab] = useState<AdminTabId>('tokens');
+  const [activeTab, setActiveTab] = useState<AdminTabId>("tokens");
   const [showGenerateModal, setShowGenerateModal] = useState(false);
   const [preselectedMhsId, setPreselectedMhsId] = useState<number | null>(null);
+  const [importEntity, setImportEntity] = useState<CsvEntityType>("mahasiswa");
 
   const activeTokensCount = tokens.filter((t) => t.is_active).length;
-  const activeMhsCount = mahasiswaList.filter((m) => m.status === 'aktif').length;
-  const lunasUktCount = uktList.filter((u) => u.status === 'lunas').length;
-  const uktLunasPercent = uktList.length > 0 ? Math.round((lunasUktCount / uktList.length) * 100) : 0;
+  const activeMhsCount = mahasiswaList.filter(
+    (m) => m.status === "aktif",
+  ).length;
+  const lunasUktCount = uktList.filter((u) => u.status === "lunas").length;
+  const uktLunasPercent =
+    uktList.length > 0 ? Math.round((lunasUktCount / uktList.length) * 100) : 0;
 
   const handleOpenGenerateModal = (mahasiswaId: number | null = null) => {
-    setActiveTab('tokens');
+    setActiveTab("tokens");
     setPreselectedMhsId(mahasiswaId);
     setShowGenerateModal(true);
+  };
+
+  const handleOpenImportTab = (entity: CsvEntityType = "mahasiswa") => {
+    setImportEntity(entity);
+    setActiveTab("import");
   };
 
   return (
@@ -87,20 +107,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 Panel Manajemen & Pengawasan SIPADU
               </h2>
               <p className="text-xs text-slate-300 mt-1">
-                Kelola hak akses token orang tua, pemantauan log keamanan, data akademik , dan akun pengguna.
+                Kelola hak akses token orang tua, pemantauan log keamanan, data
+                akademik, akun pengguna, dan impor data Prodi.
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            disabled={mahasiswaList.length === 0}
-            onClick={() => handleOpenGenerateModal(null)}
-            className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-4 py-2.5 rounded-xl font-semibold text-xs shadow-md transition-all shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Plus className="w-4 h-4" />
-            Generate Token Orang Tua
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleOpenImportTab("mahasiswa")}
+              className="flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-4 py-2.5 rounded-xl font-semibold text-xs transition-all cursor-pointer"
+            >
+              <Upload className="w-4 h-4" />
+              Import CSV
+            </button>
+
+            <button
+              type="button"
+              disabled={mahasiswaList.length === 0}
+              onClick={() => handleOpenGenerateModal(null)}
+              className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-4 py-2.5 rounded-xl font-semibold text-xs shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Plus className="w-4 h-4" />
+              Generate Token Orang Tua
+            </button>
+          </div>
         </div>
       </div>
 
@@ -111,7 +143,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           value={`${activeTokensCount} Token`}
           subtitle={`Dari total ${tokens.length} token diterbitkan`}
           colorTheme="purple"
-          badge={{ text: 'Terkendali', variant: 'info' }}
+          badge={{ text: "Terkendali", variant: "info" }}
           icon={<KeyRound className="w-6 h-6" />}
         />
 
@@ -121,8 +153,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           subtitle={`${activeMhsCount} berstatus aktif`}
           colorTheme="blue"
           badge={{
-            text: mahasiswaList.length > 0 ? `${Math.round((activeMhsCount / mahasiswaList.length) * 100)}% Aktif` : 'Kosong',
-            variant: 'success',
+            text:
+              mahasiswaList.length > 0
+                ? `${Math.round((activeMhsCount / mahasiswaList.length) * 100)}% Aktif`
+                : "Kosong",
+            variant: "success",
           }}
           icon={<Users className="w-6 h-6" />}
         />
@@ -132,7 +167,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           value={`${tokenLogs.length} Percobaan`}
           subtitle="Audit log tercatat di pangkalan data"
           colorTheme="amber"
-          badge={{ text: 'Dipantau', variant: 'warning' }}
+          badge={{ text: "Dipantau", variant: "warning" }}
           icon={<Activity className="w-6 h-6" />}
         />
 
@@ -141,7 +176,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           value={`${uktLunasPercent}%`}
           subtitle={`${lunasUktCount} dari ${uktList.length} tagihan lunas`}
           colorTheme="emerald"
-          badge={{ text: uktList.length === 0 ? 'Belum Ada Data' : 'Tercatat', variant: 'success' }}
+          badge={{
+            text: uktList.length === 0 ? "Belum Ada Data" : "Tercatat",
+            variant: "success",
+          }}
           icon={<CreditCard className="w-6 h-6" />}
         />
       </div>
@@ -159,8 +197,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 py-3 px-3 border-b-2 font-medium text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
-                    ? 'border-purple-600 text-purple-700 font-semibold'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                    ? "border-purple-600 text-purple-700 font-semibold"
+                    : "border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -172,7 +210,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Tab 1: Token Management (FR-01) */}
-      {activeTab === 'tokens' && (
+      {activeTab === "tokens" && (
         <TokenTab
           mahasiswaList={mahasiswaList}
           tokens={tokens}
@@ -187,23 +225,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       )}
 
       {/* Tab 2: Token Access Logs (FR-02) */}
-      {activeTab === 'logs' && <LogsTab tokenLogs={tokenLogs} />}
+      {activeTab === "logs" && <LogsTab tokenLogs={tokenLogs} />}
 
-      {/* Tab 3: Academic & UKT Management (FR-10 — akan di-upgrade jadi CRUD penuh di Fase 2) */}
-      {activeTab === 'akademik' && (
-        <AcademicSummaryTab mahasiswaList={mahasiswaList} nilaiList={nilaiList} />
+      {/* Tab 3: Academic Summary (FR-10) */}
+      {activeTab === "akademik" && (
+        <AcademicSummaryTab
+          mahasiswaList={mahasiswaList}
+          nilaiList={nilaiList}
+          onImportCsv={() => handleOpenImportTab("nilai")}
+        />
       )}
 
-      {/* Tab 4: User Management (FR-11 — akan di-upgrade jadi CRUD penuh di Fase 2) */}
-      {activeTab === 'users' && (
+      {/* Tab 4: User Management (FR-11) */}
+      {activeTab === "users" && (
         <div className="bg-white rounded-xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-          <div>
-            <h3 className="text-lg font-bold text-slate-900">
-              Manajemen Akun Pengguna
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Daftar akun login mahasiswa dan staf administrator fakultas
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-lg font-bold text-slate-900">
+                Manajemen Akun Pengguna
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Daftar akun login mahasiswa dan staf administrator fakultas
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleOpenImportTab("mahasiswa")}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 transition-colors self-start sm:self-auto cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Import Mahasiswa CSV
+            </button>
           </div>
 
           <div className="overflow-x-auto border border-slate-200 rounded-xl">
@@ -221,21 +274,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {userList.map((usr) => {
                   const mhs = mahasiswaList.find(
-                    (m) => m.user_id === usr.id || m.nim === usr.username
+                    (m) => m.user_id === usr.id || m.nim === usr.username,
                   );
                   return (
                     <tr key={usr.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-4 font-mono text-slate-400">{usr.id}</td>
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">{usr.username}</td>
+                      <td className="py-3 px-4 font-mono text-slate-400">
+                        {usr.id}
+                      </td>
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900">
+                        {usr.username}
+                      </td>
                       <td className="py-3 px-4 font-medium">
-                        {usr.role === 'admin' ? 'Staf Akademik FST' : mhs?.nama ?? '—'}
+                        {usr.role === "admin"
+                          ? "Staf Akademik FST"
+                          : (mhs?.nama ?? "—")}
                       </td>
                       <td className="py-3 px-4 text-center">
                         <span
                           className={`px-2.5 py-0.5 rounded-full font-bold uppercase text-[10px] ${
-                            usr.role === 'admin'
-                              ? 'bg-purple-100 text-purple-800'
-                              : 'bg-blue-100 text-blue-800'
+                            usr.role === "admin"
+                              ? "bg-purple-100 text-purple-800"
+                              : "bg-blue-100 text-blue-800"
                           }`}
                         >
                           {usr.role}
@@ -265,6 +324,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </table>
           </div>
         </div>
+      )}
+
+      {/* Tab 5: Import Data CSV */}
+      {activeTab === "import" && (
+        <CsvImportTab
+          initialEntity={importEntity}
+          onImportSuccess={onDataImported}
+        />
       )}
     </div>
   );
