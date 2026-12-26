@@ -153,6 +153,17 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
     return { totalPertemuan, hadir, sakit, izin, alfa, persentase, perMataKuliah };
   }, [kehadiranList, jadwalList]);
 
+  // Pemetaan nama dosen pengampu per mata_kuliah_id dari tabel jadwal + dosen
+  const dosenByMkId = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const j of jadwalList) {
+      if (j.dosen?.nama && !map.has(j.mata_kuliah_id)) {
+        map.set(j.mata_kuliah_id, j.dosen.nama);
+      }
+    }
+    return map;
+  }, [jadwalList]);
+
   // UKT terbaru & riwayat sebelumnya
   const sortedUkt = useMemo(() => [...uktList].sort((a, b) => b.semester - a.semester), [uktList]);
   const latestUkt = sortedUkt[0];
@@ -382,6 +393,7 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
                 <tr>
                   <th className="py-2.5 px-3">Kode</th>
                   <th className="py-2.5 px-3">Nama Mata Kuliah</th>
+                  <th className="py-2.5 px-3">Dosen Pengampu</th>
                   <th className="py-2.5 px-3 text-center">Beban SKS</th>
                   <th className="py-2.5 px-3 text-center">Nilai Angka</th>
                   <th className="py-2.5 px-3 text-center">Predikat</th>
@@ -391,7 +403,7 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {semesterGrades.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-6 px-4 text-center text-slate-500">
+                    <td colSpan={7} className="py-6 px-4 text-center text-slate-500">
                       Belum ada nilai tercatat untuk semester ini.
                     </td>
                   </tr>
@@ -400,6 +412,7 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
                   <tr key={n.id} className="hover:bg-slate-50/70">
                     <td className="py-2.5 px-3 font-mono font-medium text-slate-500">{n.mata_kuliah?.kode_mk}</td>
                     <td className="py-2.5 px-3 font-semibold text-slate-900">{n.mata_kuliah?.nama_mk}</td>
+                    <td className="py-2.5 px-3 text-slate-600">{dosenByMkId.get(n.mata_kuliah_id) ?? '—'}</td>
                     <td className="py-2.5 px-3 text-center">{n.mata_kuliah?.sks} SKS</td>
                     <td className="py-2.5 px-3 text-center font-mono font-semibold">{n.nilai_angka}</td>
                     <td className="py-2.5 px-3 text-center">
@@ -415,7 +428,7 @@ export const OrangTuaDashboard: React.FC<OrangTuaDashboardProps> = ({
               </tbody>
               <tfoot className="bg-slate-50 font-semibold text-slate-800 border-t border-slate-200">
                 <tr>
-                  <td colSpan={2} className="py-2.5 px-3 text-right">Rangkuman Semester:</td>
+                  <td colSpan={3} className="py-2.5 px-3 text-right">Rangkuman Semester:</td>
                   <td className="py-2.5 px-3 text-center text-blue-600 font-bold">{totalSks} SKS</td>
                   <td colSpan={2} className="py-2.5 px-3 text-right">IPS Semester:</td>
                   <td className="py-2.5 px-3 text-center font-bold text-indigo-700 text-sm font-mono">{ips}</td>
